@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
 // Use locally installed Chrome by default because the Playwright headless
 // shell is not downloadable in every environment. Set PLAYWRIGHT_CHANNEL=chromium
 // to run against a bundled browser installed with `npx playwright install chromium`.
@@ -22,7 +22,9 @@ export default defineConfig({
     channel,
   },
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3000",
+    command: process.env.PLAYWRIGHT_PRODUCTION
+      ? "npm run start -- --hostname 127.0.0.1 --port 3100"
+      : "npm run dev -- --hostname 127.0.0.1 --port 3100",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
@@ -36,6 +38,6 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "chromium-mobile", use: { ...devices["Pixel 7"] } },
+    { name: "chromium-mobile", use: { ...devices["Pixel 7"], launchOptions: { args: ["--disable-webgl"] } } },
   ],
 });

@@ -1,6 +1,7 @@
 import type { LanguageCode } from "./language";
 
-export type GameMode = "letters" | "words" | "sentences";
+export const RUN_MODE = "progressive" as const;
+export type GameMode = typeof RUN_MODE | "letters" | "words" | "sentences";
 
 export type TargetKind = "letter" | "word" | "sentence";
 
@@ -45,10 +46,12 @@ export interface TargetData {
   destroying?: boolean;
   /** Letter mode: grapheme clusters not yet removed by successful shots. */
   remainingGraphemes?: number;
-  /** Letter mode: text still visible after earlier shots. */
+  /** Untyped suffix. The complete text stays available for matching and speech. */
   displayText?: string;
   /** Original text, used for scoring and speech after partial letter shots. */
   baseText?: string;
+  /** Unique key for a projectile when one target has several shots in flight. */
+  shotId?: string;
 }
 
 export interface TypingAttemptResult {
@@ -60,6 +63,7 @@ export interface TypingAttemptResult {
 }
 
 export interface GameStats {
+  waveProgress?: number;
   score: number;
   combo: number;
   maxCombo: number;
@@ -167,7 +171,7 @@ export const INITIAL_STATS: GameStats = {
   accuracy: 100,
 };
 
-export const MODE_TO_TARGET_KIND: Record<GameMode, TargetKind> = {
+export const MODE_TO_TARGET_KIND: Record<Exclude<GameMode, typeof RUN_MODE>, TargetKind> = {
   letters: "letter",
   words: "word",
   sentences: "sentence",

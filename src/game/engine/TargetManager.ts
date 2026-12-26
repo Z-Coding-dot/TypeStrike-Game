@@ -1,3 +1,4 @@
+import dariRecordings from "@/data/fa-AF/recordings.json";
 import lettersEn from "@/data/en/letters.json";
 import sentencesEn from "@/data/en/sentences.json";
 import wordsEn from "@/data/en/words.json";
@@ -5,6 +6,7 @@ import lettersFa from "@/data/fa-AF/letters.json";
 import sentencesFa from "@/data/fa-AF/sentences.json";
 import wordsFa from "@/data/fa-AF/words.json";
 import type { LanguageDataset, SentenceEntry, WordEntry } from "@/types/content";
+import { nextKind } from "@/game/systems/LevelSystem";
 import { MODE_TO_TARGET_KIND } from "@/types/game";
 import type { GameMode, LevelConfig, TargetData, TargetKind } from "@/types/game";
 import type { LanguageCode } from "@/types/language";
@@ -17,7 +19,7 @@ import {
   pickDifficultyFromComplexity,
   scaleSpeedForWidth,
 } from "@/game/systems/DifficultySystem";
-import { graphemeLength } from "@/game/utils/textNormalization";
+import { graphemeLength, normalizeForComparison } from "@/game/utils/textNormalization";
 
 /**
  * Datasets are authored as static JSON by the content agent. Casting narrows
@@ -70,7 +72,6 @@ export interface TargetManagerBounds {
   width: number;
   height: number;
   topY: number;
-  /** Bottom-edge boundary; targets may pass the ship before crossing it. */
   gameOverY: number;
 }
 
@@ -96,7 +97,7 @@ const MAX_FRAME_DELTA_MS = 100;
 export class TargetManager {
   private readonly mode: GameMode;
   private readonly language: LanguageCode;
-  private readonly kind: TargetKind;
+  private waveIndex = 0;
   private readonly onLifeLoss: (target: TargetData) => void;
   private readonly onTargetsChange?: (targets: TargetData[]) => void;
   private readonly getSpawnBudget: () => number;
@@ -106,16 +107,15 @@ export class TargetManager {
   private bounds: TargetManagerBounds;
   private targets: TargetData[] = [];
   private readonly destroying = new Set<string>();
-  private readonly laneByTarget = new Map<string, number>();
   private laneCenters: number[] = [];
   private nextLane = 0;
   private sequence = 0;
   private spawnTimerMs = 0;
+  private readonly pools = new Map<TargetKind, readonly WordEntry[]>();
 
   constructor(options: TargetManagerOptions) {
     this.mode = options.mode;
     this.language = options.language;
-    this.kind = MODE_TO_TARGET_KIND[options.mode];
     this.level = options.level;
     this.bounds = { ...options.bounds };
     this.onLifeLoss = options.onLifeLoss;
@@ -131,18 +131,20 @@ export class TargetManager {
 
   setLevel(level: LevelConfig): void {
     this.level = level;
+    this.pools.clear();
+    this.waveIndex = 0;
     this.spawnTimerMs = 0;
     this.recalculateLanes();
   }
 
   setBounds(bounds: Partial<TargetManagerBounds>): void {
-    this.bounds = { ...this.bounds, ...bounds };
+    const old = this.bounds;
+    this.bounds = { ...old, ...bounds };
     this.recalculateLanes();
     for (const target of this.targets) {
-      const lane = this.laneByTarget.get(target.id);
-      if (lane !== undefined && this.laneCenters[lane] !== undefined) {
-        target.x = this.laneCenters[lane];
-      }
+      const fraction = (target.y - old.topY) / Math.max(1, old.gameOverY - TARGET_HALF_HEIGHT - old.topY);
+      target.y = this.bounds.topY + fraction * (this.bounds.gameOverY - TARGET_HALF_HEIGHT - this.bounds.topY);
+      target.x *= this.bounds.width / old.width;
     }
     this.emitTargets();
   }
@@ -183,13 +185,21 @@ export class TargetManager {
     if (!Number.isFinite(deltaMs) || deltaMs <= 0) return;
     const dt = Math.min(deltaMs, MAX_FRAME_DELTA_MS);
 
-    const speed = scaleSpeedForWidth(this.level.speed, this.bounds.width, DEFAULT_DIFFICULTY_CONFIG);
+    const distance = this.bounds.gameOverY - this.bounds.topY - TARGET_HALF_HEIGHT;
+    const speed = this.mode === "progressive" ? distance * this.level.speed / 500
+      : scaleSpeedForWidth(this.level.speed, this.bounds.width, DEFAULT_DIFFICULTY_CONFIG);
     let changed = false;
 
     for (const target of this.targets) {
-      target.speed = speed;
+      target.speed = target.kind === "sentence"
+        ? Math.min(speed, (this.bounds.gameOverY - this.bounds.topY - TARGET_HALF_HEIGHT) /
+          (4 + graphemeLength(target.text) * 0.5))
+        : speed;
       if (this.destroying.has(target.id)) continue;
-      target.y += speed * (dt / 1000);
+      const step = target.speed * dt / 1000;
+      const remaining = Math.max(1, this.bounds.gameOverY - TARGET_HALF_HEIGHT - target.y);
+      target.x += (this.bounds.width / 2 - target.x) * Math.min(1, step / remaining);
+      target.y += step;
     }
 
     const escaped = this.targets.filter(
@@ -202,7 +212,6 @@ export class TargetManager {
       const escapedIds = new Set(escaped.map((target) => target.id));
       this.targets = this.targets.filter((target) => !escapedIds.has(target.id));
       for (const id of escapedIds) {
-        this.laneByTarget.delete(id);
         this.destroying.delete(id);
       }
       changed = true;
@@ -219,7 +228,7 @@ export class TargetManager {
     const interval = Math.max(120, this.level.spawnIntervalMs);
 
     while (this.spawnTimerMs >= interval) {
-      if (this.getSpawnBudget() <= 0 || this.targets.length >= this.level.maxConcurrent) {
+      if (this.getSpawnBudget() <= 0 || this.targets.length >= this.laneCenters.length) {
         this.spawnTimerMs = interval;
         break;
       }
@@ -243,7 +252,6 @@ export class TargetManager {
     if (index < 0) return null;
 
     const [removed] = this.targets.splice(index, 1);
-    this.laneByTarget.delete(id);
     this.destroying.delete(id);
     this.emitTargets();
     return { ...removed };
@@ -286,12 +294,10 @@ export class TargetManager {
 
   clear(): void {
     if (this.targets.length === 0) {
-      this.laneByTarget.clear();
       this.destroying.clear();
       return;
     }
     this.targets = [];
-    this.laneByTarget.clear();
     this.destroying.clear();
     this.spawnTimerMs = 0;
     this.emitTargets();
@@ -300,13 +306,15 @@ export class TargetManager {
   reset(): void {
     this.clear();
     this.sequence = 0;
+    this.waveIndex = 0;
     this.nextLane = 0;
     this.spawnTimerMs = 0;
     this.recalculateLanes();
   }
 
   private recalculateLanes(): void {
-    const laneCount = Math.max(1, this.level.maxConcurrent);
+    const cap = this.mode === "progressive" ? Math.max(1, Math.floor(this.bounds.width / 155)) : this.level.maxConcurrent;
+    const laneCount = this.mode === "sentences" ? 1 : Math.max(1, Math.min(cap, this.level.maxConcurrent));
     this.laneCenters = calculateLaneCenters(this.bounds.width, laneCount);
     this.nextLane = this.nextLane % laneCount;
   }
@@ -315,6 +323,11 @@ export class TargetManager {
     const laneCount = this.laneCenters.length;
     if (laneCount === 0) return null;
 
+    const kind = this.mode === "progressive"
+      ? nextKind(this.level.level, this.waveIndex)
+      : MODE_TO_TARGET_KIND[this.mode];
+    // Sentences get the full width and their own travel time, even on small screens.
+    if (this.targets.some(t => t.kind === "sentence") || (kind === "sentence" && this.targets.length)) return null;
     const spawnY = this.bounds.topY;
     let chosenLane = -1;
 
@@ -323,7 +336,7 @@ export class TargetManager {
       const x = this.laneCenters[lane];
       const blocked = this.targets.some(
         (target) =>
-          Math.abs(target.x - x) < 24 && Math.abs(target.y - spawnY) < MIN_VERTICAL_GAP,
+          Math.abs(target.x - x) < 110 && Math.abs(target.y - spawnY) < MIN_VERTICAL_GAP,
       );
       if (!blocked) {
         chosenLane = lane;
@@ -333,62 +346,95 @@ export class TargetManager {
 
     if (chosenLane < 0) return null;
 
-    const text = this.pickText();
+    const text = this.pickText(kind);
     if (!text) return null;
 
     this.nextLane = (chosenLane + 1) % laneCount;
     this.sequence += 1;
+    this.waveIndex += 1;
 
     return {
       id: `target-${this.mode}-${this.sequence}`,
       text,
-      kind: this.kind,
+      kind,
       language: this.language,
-      x: this.laneCenters[chosenLane],
+      x: kind === "sentence" ? this.bounds.width / 2 : this.laneCenters[chosenLane],
       y: spawnY,
       speed,
       matchedGraphemes: 0,
       displayText: text,
       baseText: text,
-      ...(this.kind === "letter" ? { remainingGraphemes: graphemeLength(text) } : {}),
+      ...(kind === "letter" ? { remainingGraphemes: graphemeLength(text) } : {}),
     };
   }
 
   /** Selects content that fits the current level's length and complexity. */
-  private pickText(): string | null {
-    const dataset = this.dataset();
-    const activeTexts = new Set(this.targets.map((target) => target.text));
+  private pickText(kind: TargetKind): string | null {
+    const dataset = this.dataset(kind);
+    const starter = this.mode === "progressive" && this.language === "fa-AF" && this.level.level <= 2;
+    const activeKeys = new Set<string>();
 
-    if (this.kind === "letter") {
-      const pool = dataset.letters.filter(
-        (letter) => graphemeLength(letter) >= this.level.minLength && graphemeLength(letter) <= this.level.maxLength,
-      );
-      return this.pickUnused(pool, activeTexts) ?? this.pickUnused(dataset.letters, activeTexts);
+    for (const target of this.targets) {
+      // A partially shot letter changes `text`; `baseText` keeps the original
+      // unavailable until the whole target is destroyed.
+      for (const text of [target.baseText, target.text]) {
+        const key = normalizeForComparison(text ?? "", this.language);
+        if (key) activeKeys.add(key);
+      }
     }
 
-    const entries = this.kind === "word" ? dataset.words : dataset.sentences;
-    const inRange = entries.filter((entry) => {
-      const length = graphemeLength(entry.text);
-      return length >= this.level.minLength && length <= this.level.maxLength;
-    });
-    const pool = inRange.length > 0 ? inRange : entries;
-    if (pool.length === 0) return null;
+    if (kind === "letter") {
+      const pool = dataset.letters.filter((letter) => {
+        if (starter && !dariRecordings.includes(letter)) return false;
+        const key = normalizeForComparison(letter, this.language);
+        const length = graphemeLength(key);
+        return /\p{Letter}/u.test(key) && length >= this.level.minLength && length <= this.level.maxLength;
+      });
+      return this.pickUnused(pool, activeKeys);
+    }
 
-    const fresh = this.pickWeighted(pool.filter((entry) => !activeTexts.has(entry.text)));
-    return fresh?.text ?? this.pickWeighted(pool)?.text ?? null;
+    let pool = this.pools.get(kind);
+    if (!pool) {
+      const mixed = this.mode === "progressive";
+      const min = mixed ? (kind === "word" ? Math.min(6, 2 + Math.floor(this.level.level / 4)) : 8) : this.level.minLength;
+      const max = mixed && kind === "sentence" ? 18 + 4 * (this.level.level - 3) : this.level.maxLength;
+      const entries = kind === "word" ? dataset.words : dataset.sentences;
+      const usable = entries.filter(entry => normalizeForComparison(entry.text, this.language));
+      const inRange = usable.filter(entry => {
+        if (starter && !dariRecordings.includes(entry.text)) return false;
+        const length = graphemeLength(normalizeForComparison(entry.text, this.language));
+        return length >= min && length <= max;
+      });
+      pool = inRange.length ? inRange : usable;
+      this.pools.set(kind, pool);
+    }
+    if (!pool.length) return null;
+
+    // Never respawn text that is already on screen. If the pool is exhausted,
+    // wait for a target to be destroyed instead of creating a visible twin.
+    const fresh = pool.filter(
+      (entry) => {
+        const key = normalizeForComparison(entry.text, this.language);
+        return !Array.from(activeKeys).some(active => key.startsWith(active) || active.startsWith(key));
+      },
+    );
+    return this.pickWeighted(fresh)?.text ?? null;
   }
 
-  private dataset(): LanguageDataset {
+  private dataset(kind: TargetKind): LanguageDataset {
     const primary = DATASETS[this.language];
     const hasContent =
-      (this.kind === "letter" && primary.letters.length > 0) ||
-      (this.kind === "word" && primary.words.length > 0) ||
-      (this.kind === "sentence" && primary.sentences.length > 0);
+      (kind === "letter" && primary.letters.length > 0) ||
+      (kind === "word" && primary.words.length > 0) ||
+      (kind === "sentence" && primary.sentences.length > 0);
     return hasContent ? primary : FALLBACK_DATASETS[this.language];
   }
 
-  private pickUnused(pool: readonly string[], activeTexts: Set<string>): string | null {
-    const available = pool.filter((text) => !activeTexts.has(text));
+  private pickUnused(pool: readonly string[], activeKeys: Set<string>): string | null {
+    const available = pool.filter((text) => {
+      const key = normalizeForComparison(text, this.language);
+      return key.length > 0 && !Array.from(activeKeys).some(active => active.startsWith(key));
+    });
     if (available.length === 0) return null;
     return available[Math.floor(clamp(this.random(), 0, 0.999999) * available.length)] ?? null;
   }

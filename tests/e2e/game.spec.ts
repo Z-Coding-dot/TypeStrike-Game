@@ -1,33 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const MODE_LABELS: Record<string, string> = {
-  letters: "Letter Strike",
-  words: "Word Strike",
-  sentences: "Sentence Strike",
-};
+import { reachWave } from "./progression";
 
 async function openGame(page: Page): Promise<void> {
   await page.goto("/game");
   await expect(page.getByTestId("game-page")).toBeVisible();
+  await page.getByTestId("language-en").first().click();
 }
 
-async function selectMode(page: Page, mode: keyof typeof MODE_LABELS): Promise<void> {
-  const byTestId = page.locator(`[data-testid="mode-${mode}"]`);
-  if (await byTestId.count()) {
-    await byTestId.first().click();
-    return;
-  }
-  await page.getByRole("button", { name: MODE_LABELS[mode] }).first().click();
-}
-
-async function startGame(page: Page, mode: keyof typeof MODE_LABELS): Promise<void> {
+async function startGame(page: Page, wave = 1): Promise<void> {
   await openGame(page);
-  await selectMode(page, mode);
   await expect(page.getByTestId("start-game")).toBeEnabled({ timeout: 20_000 });
   await page.getByTestId("start-game").click();
   await expect(page.getByTestId("game-menu")).toHaveCount(0);
   await expect(page.getByTestId("typing-input")).toBeAttached();
   await expect(page.getByTestId("typing-input")).toBeFocused();
+  await reachWave(page, wave);
 }
 
 async function readStat(page: Page, name: "score" | "level" | "lives" | "shot-count" | "impact-count"): Promise<number> {
@@ -41,11 +29,12 @@ async function typeTarget(page: Page, text: string): Promise<void> {
   await page.keyboard.insertText(text);
 }
 
-/** Types a target and waits for the projectile to land and the score to settle. */
+/** Types a target and waits for one projectile per grapheme to land and score. */
 async function typeAndDestroy(page: Page, text: string): Promise<void> {
   const impactsBefore = await readStat(page, "impact-count");
+  const expectedImpacts = Math.max(1, Array.from(text).length);
   await typeTarget(page, text);
-  await expect.poll(() => readStat(page, "impact-count")).toBe(impactsBefore + 1);
+  await expect.poll(() => readStat(page, "impact-count")).toBe(impactsBefore + expectedImpacts);
   await expect(page.getByTestId("typing-input")).toHaveValue("");
 }
 
@@ -56,24 +45,29 @@ test("game starts without authentication", async ({ page }) => {
   await expect(page).not.toHaveURL(/login|signin/);
 });
 
-test("all three modes can be selected and started", async ({ page }) => {
-  for (const mode of ["letters", "words", "sentences"] as const) {
-    await startGame(page, mode);
-    await expect(page.getByTestId("game-scene")).toBeVisible();
-    await expect(page.getByTestId("typing-input")).toBeAttached();
-  }
+test("one run starts on letters without a mode picker", async ({ page }) => {
+  await startGame(page);
+  await expect(page.getByTestId("mode-selector")).toHaveCount(0);
+  await expect(page.getByTestId("game-scene")).toBeVisible();
+  await expect(page.getByTestId("target-item").first()).toHaveAttribute("data-kind","letter");
 });
 
 test("active HUD stays minimal and the typing input is unobtrusive", async ({ page }) => {
-  await startGame(page, "words");
+  await startGame(page);
 
-  for (const testId of ["hud-score", "hud-level", "hud-wpm", "hud-accuracy", "hud-timer", "hud-lives", "mode-indicator"]) {
-    await expect(page.getByTestId(testId)).toHaveCount(0);
+  for (const testId of ["hud-score", "hud-level", "hud-wpm", "hud-accuracy", "hud-time", "hud-lives", "hud-combo"]) {
+    await expect(page.getByTestId(testId)).toBeVisible();
   }
   await expect(page.getByText("LANGUAGE", { exact: true })).toHaveCount(0);
-  await expect(page.getByTestId("language-selector")).toHaveCount(1);
+  await expect(page.getByTestId("language-selector")).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
   await expect(page.getByTestId("pause-toggle")).toBeVisible();
-  await expect(page.getByTestId("open-settings")).toHaveAttribute("href", "/settings");
+  await page.getByTestId("open-settings").click();
+  await expect(page.getByTestId("game-scene")).toHaveAttribute("data-status", "paused");
+  await expect(page.getByTestId("settings-panel")).toBeVisible();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await page.getByTestId("resume-game").click();
+  await expect(page.getByTestId("typing-input")).toBeFocused();
 
   const inputClass = await page.getByTestId("typing-input").getAttribute("class");
   expect(inputClass).toContain("ts-sr-only");
@@ -81,11 +75,10 @@ test("active HUD stays minimal and the typing input is unobtrusive", async ({ pa
 });
 
 test("level completion advances automatically with a non-blocking notice", async ({ page }) => {
-  await startGame(page, "words");
+  await startGame(page);
   await expect.poll(() => readStat(page, "level")).toBe(1);
 
-  // Level 1 requires six destroyed word targets. Each shot is awaited so a
-  // frozen target is never typed twice before its projectile lands.
+  // The first wave introduces four single letters.
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const scene = page.getByTestId("game-scene");
     if (
@@ -111,8 +104,8 @@ test("level completion advances automatically with a non-blocking notice", async
   await expect(page.getByTestId("typing-input")).toBeFocused();
 });
 
-test("targets are never preselected or prefix-highlighted", async ({ page }) => {
-  await startGame(page, "words");
+test("the word being typed is highlighted after the first correct grapheme", async ({ page }) => {
+  await startGame(page, 2);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
 
@@ -121,12 +114,26 @@ test("targets are never preselected or prefix-highlighted", async ({ page }) => 
   expect(await readClass()).not.toContain("font-semibold");
 
   await typeTarget(page, (await target.innerText()).trim().slice(0, 1));
-  expect(await readClass()).not.toContain("text-[var(--color-primary)]");
-  expect(await readClass()).not.toContain("font-semibold");
+  await expect(target).toHaveAttribute("data-matched", "1");
+  expect(await readClass()).toContain("text-[var(--color-primary)]");
+  expect(await readClass()).toContain("font-semibold");
+});
+
+test("the DOM target mirror is accessible but never painted as a second target", async ({ page }) => {
+  await startGame(page);
+  const mirror = page.getByTestId("target-mirror");
+  await expect(mirror).toBeAttached();
+
+  const hidden = await mirror.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const style = window.getComputedStyle(node);
+    return box.width <= 1 && box.height <= 1 && style.overflow === "hidden";
+  });
+  expect(hidden).toBe(true);
 });
 
 test("correct typing fires a visible shot before scoring on impact", async ({ page }) => {
-  await startGame(page, "words");
+  await startGame(page);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
   const targetText = (await target.innerText()).trim();
@@ -135,11 +142,12 @@ test("correct typing fires a visible shot before scoring on impact", async ({ pa
   const scoreBefore = await readStat(page, "score");
   const shotsBefore = await readStat(page, "shot-count");
   const impactsBefore = await readStat(page, "impact-count");
+  const expectedShots = Array.from(targetText).length;
 
   await typeTarget(page, targetText);
 
-  await expect.poll(() => readStat(page, "shot-count")).toBe(shotsBefore + 1);
-  await expect.poll(() => readStat(page, "impact-count")).toBe(impactsBefore + 1);
+  await expect.poll(() => readStat(page, "shot-count")).toBe(shotsBefore + expectedShots);
+  await expect.poll(() => readStat(page, "impact-count")).toBe(impactsBefore + expectedShots);
   await expect.poll(() => readStat(page, "score")).toBeGreaterThan(scoreBefore);
   await expect(page.getByTestId("typing-input")).toHaveValue("");
 });
@@ -152,7 +160,7 @@ test("shoot and impact sounds are requested as separate effects", async ({ page 
     await route.continue();
   });
 
-  await startGame(page, "words");
+  await startGame(page);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
   await typeAndDestroy(page, (await target.innerText()).trim());
@@ -162,7 +170,7 @@ test("shoot and impact sounds are requested as separate effects", async ({ page 
 });
 
 test("incorrect typing does not award points and does not lock the input", async ({ page }) => {
-  await startGame(page, "words");
+  await startGame(page);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
   const before = await readStat(page, "score");
@@ -185,7 +193,7 @@ test("game initializes and accepts typing when animations are disabled", async (
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
 
-  await startGame(page, "words");
+  await startGame(page);
   await expect(page.getByTestId("game-error")).toHaveCount(0);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
@@ -193,18 +201,20 @@ test("game initializes and accepts typing when animations are disabled", async (
 });
 
 test("targets reaching the ship remove a life, and three losses trigger game over", async ({ page }) => {
-  test.setTimeout(120_000);
-  await startGame(page, "letters");
+  // Headless mobile WebGL can throttle Phaser frames well below real-device
+  // speed, so give the simulated arena enough time to lose all three lives.
+  test.setTimeout(240_000);
+  await startGame(page);
   await expect.poll(() => readStat(page, "lives")).toBe(3);
 
   // Targets advance on Phaser's animation frames; no fake clock is needed.
-  await expect.poll(() => readStat(page, "lives"), { timeout: 30_000 }).toBeLessThan(3);
-  await expect.poll(() => page.getByTestId("results-overlay").count(), { timeout: 90_000 }).toBe(1);
+  await expect.poll(() => readStat(page, "lives"), { timeout: 90_000 }).toBeLessThan(3);
+  await expect.poll(() => page.getByTestId("results-overlay").count(), { timeout: 120_000 }).toBe(1);
   await expect.poll(() => readStat(page, "lives")).toBe(0);
 });
 
 test("typing focus returns after pause and after a stray keypress", async ({ page }) => {
-  await startGame(page, "words");
+  await startGame(page);
   const input = page.getByTestId("typing-input");
   await expect(input).toBeFocused();
 
@@ -229,6 +239,7 @@ test("restart resets score, lives and the input", async ({ page }) => {
 
   await page.getByTestId("pause-toggle").click();
   await expect(page.getByTestId("pause-overlay")).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
   await page.getByTestId("restart-game").click();
 
   await expect(page.getByTestId("pause-overlay")).toHaveCount(0);
@@ -238,27 +249,16 @@ test("restart resets score, lives and the input", async ({ page }) => {
 });
 
 test("canvas reports a usable renderer and hides ad placeholder text", async ({ page }) => {
-  await startGame(page, "words");
+  await startGame(page);
   const renderer = await page.getByTestId("game-scene").getAttribute("data-renderer");
   expect(["WebGL", "Canvas"]).toContain(renderer);
 
-  // The reusable ad containers remain, but their placeholder label is only
-  // exposed to assistive technology and is never painted on screen.
-  const labels = page.getByText("Advertisement", { exact: true });
-  const count = await labels.count();
-  expect(count).toBeGreaterThan(0);
-  for (let index = 0; index < count; index += 1) {
-    const hidden = await labels.nth(index).evaluate((node) => {
-      const box = node.getBoundingClientRect();
-      const style = window.getComputedStyle(node);
-      return box.width <= 1 && box.height <= 1 && style.overflow === "hidden";
-    });
-    expect(hidden).toBe(true);
-  }
+  await expect(page.locator(".ts-ad-slot")).toHaveCount(0);
+  await expect(page.getByText("Advertisement", { exact: true })).toHaveCount(0);
 });
 
-test("letter mode fires exactly one bullet for one correct letter", async ({ page }) => {
-  await startGame(page, "letters");
+test("letter target fires exactly one bullet for one correct letter", async ({ page }) => {
+  await startGame(page);
   await expect(page.getByTestId("target-item").first()).toBeVisible({ timeout: 20_000 });
 
   const scoreBefore = await readStat(page, "score");
@@ -278,8 +278,9 @@ test("letter mode fires exactly one bullet for one correct letter", async ({ pag
 });
 
 for (const mode of ["words", "sentences"] as const) {
-  test(`${mode} mode fires only after the full text and fires once`, async ({ page }) => {
-    await startGame(page, mode);
+  test(`${mode} wave fires one visible shot per grapheme and shows progress`, async ({ page }) => {
+    test.setTimeout(90000);
+    await startGame(page, mode === "words" ? 2 : 3);
     const target = page.getByTestId("target-item").first();
     await expect(target).toBeVisible({ timeout: 20_000 });
     const text = (await target.innerText()).trim();
@@ -289,22 +290,39 @@ for (const mode of ["words", "sentences"] as const) {
     const shotsBefore = await readStat(page, "shot-count");
     const impactsBefore = await readStat(page, "impact-count");
     await typeTarget(page, graphemes[0]);
-    await page.waitForTimeout(150);
-    expect(await readStat(page, "shot-count")).toBe(shotsBefore);
-
-    await typeTarget(page, graphemes.slice(1).join(""));
     await expect.poll(() => readStat(page, "shot-count")).toBe(shotsBefore + 1);
     await expect.poll(() => readStat(page, "impact-count")).toBe(impactsBefore + 1);
+    await expect(target).toHaveAttribute("data-matched", "1");
+
+    await typeTarget(page, graphemes.slice(1).join(""));
+    await expect.poll(() => readStat(page, "shot-count")).toBe(shotsBefore + graphemes.length);
+    await expect.poll(() => readStat(page, "impact-count")).toBe(impactsBefore + graphemes.length);
     await page.waitForTimeout(350);
-    expect(await readStat(page, "shot-count")).toBe(shotsBefore + 1);
-    expect(await readStat(page, "impact-count")).toBe(impactsBefore + 1);
+    expect(await readStat(page, "shot-count")).toBe(shotsBefore + graphemes.length);
+    expect(await readStat(page, "impact-count")).toBe(impactsBefore + graphemes.length);
   });
 }
 
 test("sentence targets wrap instead of being clipped", async ({ page }) => {
-  await startGame(page, "sentences");
+  await startGame(page, 3);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
   await expect(target).toHaveClass(/whitespace-normal/);
   expect(await target.textContent()).toBe((await target.innerText()).trim());
+});
+
+test("Dari starter speech plays without an installed voice", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "speechSynthesis", { value: undefined });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = async function () {
+      await play.call(this);
+      if (this.src.includes("/sounds/dari/")) document.body.dataset.spoken = this.src;
+    };
+  });
+  await page.goto("/game");
+  await page.getByTestId("start-game").click();
+  const letter = await page.getByTestId("target-item").first().innerText();
+  await typeTarget(page, letter);
+  await expect(page.locator("body")).toHaveAttribute("data-spoken", /dari\/\d+\.wav$/);
 });

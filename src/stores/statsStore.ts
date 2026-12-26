@@ -11,7 +11,15 @@ export interface ModeStatistics {
   bestWpm: number;
 }
 
+interface PersonalBest {
+  score: number;
+  wave: number;
+  accuracy: number;
+  wpm: number;
+}
+
 export interface LocalStatistics {
+  records: Record<string, PersonalBest>;
   highScore: number;
   highestLevel: number;
   gamesPlayed: number;
@@ -30,6 +38,7 @@ const emptyModeStatistics = (): ModeStatistics => ({
 });
 
 const initialStatistics: LocalStatistics = {
+  records: {},
   highScore: 0,
   highestLevel: 0,
   gamesPlayed: 0,
@@ -37,6 +46,7 @@ const initialStatistics: LocalStatistics = {
   totalTargets: 0,
   totalDurationMs: 0,
   perMode: {
+    progressive: emptyModeStatistics(),
     letters: emptyModeStatistics(),
     words: emptyModeStatistics(),
     sentences: emptyModeStatistics(),
@@ -58,8 +68,19 @@ export const useStatsStore = create<StatsState>()(
       hydrated: false,
       recordResult: (result) =>
         set((state) => {
-          const modeStats = state.perMode[result.mode];
+          const modeStats = state.perMode[result.mode] ?? emptyModeStatistics();
+          const key = result.language + "/" + result.mode;
+          const best = state.records[key];
           return {
+            records: {
+              ...state.records,
+              [key]: {
+                score: Math.max(best?.score ?? 0, result.score),
+                wave: Math.max(best?.wave ?? 0, result.highestLevel),
+                accuracy: Math.max(best?.accuracy ?? 0, result.accuracy),
+                wpm: Math.max(best?.wpm ?? 0, result.bestWpm),
+              },
+            },
             highScore: Math.max(state.highScore, result.score),
             highestLevel: Math.max(state.highestLevel, result.highestLevel),
             gamesPlayed: state.gamesPlayed + 1,
@@ -81,6 +102,7 @@ export const useStatsStore = create<StatsState>()(
       resetStatistics: () => {
         resetStoredStatistics();
         set({ ...initialStatistics, perMode: {
+          progressive: emptyModeStatistics(),
           letters: emptyModeStatistics(),
           words: emptyModeStatistics(),
           sentences: emptyModeStatistics(),
@@ -93,6 +115,7 @@ export const useStatsStore = create<StatsState>()(
       storage: createJSONStorage(() => safeStateStorage),
       skipHydration: true,
       partialize: (state) => ({
+        records: state.records,
         highScore: state.highScore,
         highestLevel: state.highestLevel,
         gamesPlayed: state.gamesPlayed,

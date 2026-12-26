@@ -1,16 +1,20 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Home, Play, RotateCcw } from "lucide-react";
+import { Button } from "glisse";
+import { SettingsPanel } from "@/components/settings/SettingsPanel";
+import { Home, Play, RotateCcw, Settings2 } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 
 interface PauseOverlayProps {
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
   onResume: () => void;
   onRestart: () => void;
   onQuit: () => void;
 }
 
-export function PauseOverlay({ onResume, onRestart, onQuit }: PauseOverlayProps) {
+export function PauseOverlay({ settingsOpen, setSettingsOpen, onResume, onRestart, onQuit }: PauseOverlayProps) {
   const { t } = useI18n();
   const reduceMotion = useReducedMotion();
 
@@ -19,7 +23,7 @@ export function PauseOverlay({ onResume, onRestart, onQuit }: PauseOverlayProps)
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="ts-overlay fixed inset-0 z-30 flex items-center justify-center overflow-y-auto p-4"
+      className="ts-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pause-title"
@@ -32,20 +36,29 @@ export function PauseOverlay({ onResume, onRestart, onQuit }: PauseOverlayProps)
         <h2 id="pause-title" className="mt-4 text-xl font-bold text-[var(--text-strong)]">
           {t("pause")}
         </h2>
+        {settingsOpen ? (
+          <SettingsPanel compact onClose={() => setSettingsOpen(false)}
+            onRestart={() => { if (window.confirm(t("leaveRun"))) onRestart(); }} />
+        ) : (
         <div className="mt-5 flex flex-col gap-2">
-          <button type="button" data-testid="resume-game" onClick={onResume} className="ts-btn ts-btn-primary w-full">
+          <Button size="lg" type="button" style={{ minHeight: 44 }} data-testid="resume-game" onClick={onResume} variant="filled" tint="#126582">
             <Play className="size-4" aria-hidden="true" />
             {t("resume")}
-          </button>
-          <button type="button" data-testid="restart-game" onClick={onRestart} className="ts-btn ts-btn-secondary w-full">
+          </Button>
+          <Button size="lg" type="button" style={{ minHeight: 44 }} data-testid="restart-game" onClick={() => { if (window.confirm(t("leaveRun"))) onRestart(); }} >
             <RotateCcw className="size-4" aria-hidden="true" />
             {t("restart")}
-          </button>
-          <button type="button" data-testid="quit-game" onClick={onQuit} className="ts-btn ts-btn-danger w-full">
+          </Button>
+          <Button size="lg" type="button" style={{ minHeight: 44 }} onClick={() => setSettingsOpen(true)}>
+            <Settings2 size={16} aria-hidden="true" />
+            {t("settings")}
+          </Button>
+          <Button size="lg" type="button" style={{ minHeight: 44 }} data-testid="quit-game" onClick={() => { if (window.confirm(t("leaveRun"))) onQuit(); }} destructive>
             <Home className="size-4" aria-hidden="true" />
             {t("quit")}
-          </button>
+          </Button>
         </div>
+        )}
       </div>
     </motion.div>
   );

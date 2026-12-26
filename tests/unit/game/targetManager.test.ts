@@ -45,6 +45,32 @@ describe("TargetManager", () => {
     });
   }
 
+  it("never spawns duplicate active text when the eligible pool is exhausted", () => {
+    const losses: string[] = [];
+    const manager = new TargetManager({
+      mode: "letters",
+      language: "en",
+      level: {
+        ...getLevelConfig("letters", 1),
+        minLength: 1,
+        maxLength: 1,
+        maxConcurrent: 30,
+        spawnIntervalMs: 10,
+      },
+      bounds: { width: 960, height: 600, topY: 28, gameOverY: 100_000 },
+      onLifeLoss: (target) => losses.push(target.text),
+      getSpawnBudget: () => 30,
+      random: () => 0.2,
+    });
+
+    advance(manager, 4000);
+    const targets = manager.getTargets();
+
+    expect(targets.length).toBeGreaterThan(10);
+    expect(new Set(targets.map((target) => target.text)).size).toBe(targets.length);
+    expect(losses).toEqual([]);
+  });
+
   it("freezes a completed target so it cannot cross the boundary before impact", () => {
     const { manager, losses, budget } = createManager("fa-AF");
     advance(manager, 1500);
@@ -60,7 +86,7 @@ describe("TargetManager", () => {
     expect(manager.getTargets()[0]).toMatchObject({ id: target.id, y: frozenY, destroying: true });
   });
 
-  it("lets targets pass the ship and only costs a life beyond the game-over boundary", () => {
+  it("costs a life when a target hits the ship", () => {
     const losses: string[] = [];
     const budget = { value: 1 };
     const manager = new TargetManager({
@@ -77,7 +103,7 @@ describe("TargetManager", () => {
         width: 1000,
         height: 600,
         topY: 28,
-        gameOverY: 600 + TARGET_HALF_HEIGHT,
+        gameOverY: 600 - SHIP_CENTER_FROM_BOTTOM,
       },
       onLifeLoss: (target) => losses.push(target.id),
       getSpawnBudget: () => budget.value,
@@ -90,13 +116,54 @@ describe("TargetManager", () => {
     expect(target).toBeDefined();
 
     const shipY = 600 - SHIP_CENTER_FROM_BOTTOM;
-    advance(manager, 5600);
+    advance(manager, 5000);
     expect(losses).toEqual([]);
     expect(manager.getTargets()).toHaveLength(1);
-    expect(manager.getTargets()[0].y).toBeGreaterThan(shipY);
+    expect(manager.getTargets()[0].y).toBeLessThan(shipY - TARGET_HALF_HEIGHT);
 
     advance(manager, 300);
     expect(losses).toEqual([target.id]);
     expect(manager.getTargets()).toHaveLength(0);
   });
+});
+
+it("keeps sentences isolated and restarts the mixed sequence on a new wave", () => {
+  const manager = new TargetManager({
+    mode: "progressive", language: "en",
+    level: getLevelConfig("progressive", 3),
+    bounds: {width: 960, height: 600, topY: 28, gameOverY: 600},
+    getSpawnBudget: () => 20, random: () => 0.2, onLifeLoss: () => {},
+  });
+  advance(manager, 4000);
+  const [sentence] = manager.getTargets();
+  expect(manager.getTargets()).toHaveLength(1);
+  expect(sentence).toMatchObject({kind: "sentence", x: 480});
+  manager.remove(sentence.id);
+  advance(manager, 1800);
+  expect(manager.getTargets().map(t => t.kind)).toEqual(["word", "letter"]);
+  manager.reset();
+  manager.setLevel(getLevelConfig("progressive", 1));
+  advance(manager, 3500);
+  expect(manager.getTargets().map(t => t.kind)).toEqual(["letter", "letter"]);
+});
+
+it.each(["en", "fa-AF"] as const)("aims %s words at the ship and accelerates each wave", language => {
+  const level = getLevelConfig("progressive", 2);
+  const hits: number[] = [];
+  const manager = new TargetManager({
+    mode: "progressive", language, level,
+    bounds: {width: 900, height: 600, topY: 28, gameOverY: 600 - SHIP_CENTER_FROM_BOTTOM},
+    getSpawnBudget: () => 1, random: () => 0.2, onLifeLoss: t => hits.push(t.x),
+  });
+  advance(manager, level.spawnIntervalMs);
+  const [word] = manager.getTargets();
+  expect(word.kind).toBe("word");
+  expect(word.x).not.toBe(450);
+  advance(manager, 8000);
+  expect(Math.abs(manager.getTargets()[0].x - 450)).toBeLessThan(Math.abs(word.x - 450));
+  expect(hits).toEqual([]);
+  advance(manager, 7300);
+  expect(hits).toEqual([450]);
+  expect(level.speed).toBeGreaterThan(getLevelConfig("progressive", 1).speed);
+  expect(level.speed).toBeLessThan(getLevelConfig("progressive", 3).speed);
 });

@@ -22,7 +22,7 @@ export const LANGUAGE_DEFINITIONS: Record<LanguageCode, LanguageDefinition> = {
   },
   "fa-AF": {
     code: "fa-AF",
-    label: "Persian",
+    label: "Dari",
     nativeLabel: "دری",
     direction: "rtl",
     speechLocales: ["prs-AF", "fa-AF", "fa-IR", "fa"],

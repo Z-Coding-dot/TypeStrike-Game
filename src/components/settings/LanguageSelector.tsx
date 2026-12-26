@@ -1,5 +1,6 @@
 "use client";
 
+import { useGameStore } from "@/stores/gameStore";
 import { Languages } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -36,7 +37,12 @@ export function LanguageSelector({ compact = false, className = "" }: LanguageSe
             lang={code}
             aria-pressed={selected}
             data-testid={`language-${code === "en" ? "en" : "fa"}`}
-            onClick={() => setLanguage(code)}
+            onClick={() => {
+              const status = useGameStore.getState().status;
+              if (selected) return;
+              if (["playing", "paused", "level-complete"].includes(status) && !window.confirm(t("leaveRun"))) return;
+              setLanguage(code);
+            }}
             className={[
               "ts-chip min-h-11 cursor-pointer px-3 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2",
               selected

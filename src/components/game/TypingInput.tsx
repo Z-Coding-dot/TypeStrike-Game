@@ -23,6 +23,7 @@ export function focusTypingInput(immediate = false): void {
 interface TypingInputProps {
   /** Sends the committed value to the engine. Never send raw keystrokes to analytics. */
   onTyping: (value: string) => TypingAttemptResult | void;
+  onEdit: (cancel: boolean) => void;
   onEscape: () => void;
 }
 
@@ -30,7 +31,7 @@ interface TypingInputProps {
  * An invisible but focusable input. It stays in the accessibility tree so
  * screen readers and IMEs work, while the visual game area remains uncluttered.
  */
-export function TypingInput({ onTyping, onEscape }: TypingInputProps) {
+export function TypingInput({ onTyping, onEscape, onEdit }: TypingInputProps) {
   const { language, t } = useI18n();
   const value = useGameStore((state) => state.inputValue);
   const setValue = useGameStore((state) => state.setInputValue);
@@ -51,13 +52,13 @@ export function TypingInput({ onTyping, onEscape }: TypingInputProps) {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const active = document.activeElement as HTMLElement | null;
       if (active?.id === TYPING_INPUT_ID) return;
-      if (composing.current || event.isComposing || event.keyCode === 229) return;
+      if (composing.current || event.isComposing) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onEscape();
         return;
       }
-      if (event.key.length === 1) focusTypingInput(true);
+      if (active === document.body && event.key.length === 1) focusTypingInput(true);
     };
 
     document.addEventListener("keydown", handleDocumentKeyDown);
@@ -65,13 +66,17 @@ export function TypingInput({ onTyping, onEscape }: TypingInputProps) {
   }, [status, onEscape]);
 
   const commit = (nextValue: string) => {
-    setValue(nextValue);
-    onTyping(nextValue);
+    if (status === "playing") onTyping(nextValue);
+    setValue("");
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
     const nativeEvent = event.nativeEvent as InputEvent;
+    if (/^insertFrom(Paste|Drop)/.test(nativeEvent.inputType)) {
+      setValue("");
+      return;
+    }
     // IME composition is not a committed value. Wait for compositionend.
     if (composing.current || nativeEvent.isComposing) {
       setValue(nextValue);
@@ -94,6 +99,10 @@ export function TypingInput({ onTyping, onEscape }: TypingInputProps) {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Backspace" && !composing.current && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      onEdit(event.ctrlKey || event.metaKey);
+    }
     if (event.key === "Escape" && !composing.current && !event.nativeEvent.isComposing) {
       event.preventDefault();
       onEscape();
@@ -111,6 +120,15 @@ export function TypingInput({ onTyping, onEscape }: TypingInputProps) {
         className="ts-sr-only"
         type="text"
         value={value}
+        onPaste={event => event.preventDefault()}
+        onDrop={event => event.preventDefault()}
+        onBeforeInput={event => {
+          const kind = (event.nativeEvent as InputEvent).inputType;
+          if (kind === "deleteContentBackward" && !composing.current) {
+            event.preventDefault();
+            onEdit(false);
+          }
+        }}
         onChange={handleChange}
         onCompositionStart={handleCompositionStart}
         onCompositionUpdate={handleCompositionUpdate}

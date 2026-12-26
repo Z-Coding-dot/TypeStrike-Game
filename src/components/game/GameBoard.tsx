@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { Crosshair, Radio, ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 import { AdSlot } from "@/components/layout/AdSlot";
 import { gameAudio } from "@/game/systems/AudioController";
 import { trackEvent } from "@/lib/analytics";
@@ -12,6 +12,7 @@ import { consumeGameAutostart } from "@/lib/clientSession";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSound } from "@/hooks/useSound";
 import { useSpeech } from "@/hooks/useSpeech";
+import { RUN_MODE as mode } from "@/types/game";
 import { GameEngine } from "@/game/engine/GameEngine";
 import { useGameStore } from "@/stores/gameStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -42,7 +43,6 @@ export function GameBoard() {
   const playSound = useSound();
   const speech = useSpeech();
 
-  const mode = useSettingsStore((state) => state.mode);
   const language = useSettingsStore((state) => state.language);
   const soundEnabled = useSettingsStore((state) => state.soundEnabled);
   const speechEnabled = useSettingsStore((state) => state.speechEnabled);
@@ -57,6 +57,7 @@ export function GameBoard() {
   const speechNotice = useGameStore((state) => state.speechNotice);
   const result = useGameStore((state) => state.result);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [renderer, setRenderer] = useState<GameRenderer>("pending");
@@ -129,7 +130,6 @@ export function GameBoard() {
         }
       },
       onLevelComplete: (level) => {
-        gameAudio.cancelSpeech();
         const store = useGameStore.getState();
         store.setLevelCompleted(level);
         store.setStatus("level-complete");
@@ -193,7 +193,7 @@ export function GameBoard() {
       trackEvent("game_start", { mode, language, reason: "restart" });
       focusTypingInput();
     });
-  }, [mode, language]);
+  }, [language]);
 
   // Sync mutable values into refs after render, never during render.
   useEffect(() => {
@@ -279,7 +279,7 @@ export function GameBoard() {
         console.error("TypeStrike: game engine cleanup failed", error);
       }
     };
-  }, [mode, language, sessionKey]);
+  }, [language, sessionKey]);
 
   // Navigating away (for example to /settings) must not leave a stale active
   // session behind; the autostart flag restarts deliberately when requested.
@@ -324,9 +324,6 @@ export function GameBoard() {
     useGameStore.getState().setSpeechNotice(speech.notice);
   }, [speech.notice]);
 
-  useEffect(() => {
-    trackEvent("mode_select", { mode });
-  }, [mode]);
 
   useEffect(() => {
     const listener = () => restartHandlerRef.current?.();
@@ -362,22 +359,24 @@ export function GameBoard() {
       setErrorMessage(error instanceof Error ? error.message : String(error));
       markFeedback("error");
     }
-  }, [mode, language, markFeedback]);
+  }, [language, markFeedback]);
 
   const handleTyping = useCallback((value: string): TypingAttemptResult | void => {
     const engine = engineRef.current;
     const store = useGameStore.getState();
     if (!engine || store.status !== "playing") return;
     const attempt = engine.handleTyping(value);
+    if (attempt.incorrectDelta) markFeedback("error");
     if (attempt.resetInput) store.setInputValue("");
     return attempt;
-  }, []);
+  }, [markFeedback]);
 
   const togglePause = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
     const current = statusRef.current;
     if (current === "playing") {
+      setSettingsOpen(false);
       engine.pause();
       gameAudio.cancelSpeech();
       statusRef.current = "paused";
@@ -387,6 +386,15 @@ export function GameBoard() {
       focusTypingInput();
     }
   }, []);
+
+  useEffect(() => {
+    const pauseHidden = () => {
+      if (document.hidden && statusRef.current === "playing") togglePause();
+    };
+    pauseHidden();
+    document.addEventListener("visibilitychange", pauseHidden);
+    return () => document.removeEventListener("visibilitychange", pauseHidden);
+  }, [status, togglePause]);
 
   const quitToHome = useCallback(() => {
     gameAudio.stopAll();
@@ -401,43 +409,26 @@ export function GameBoard() {
       lang={documentLanguage}
       data-testid="game-page"
     >
-      <Header />
 
       <main className="ts-game-main flex-1">
-        <div className="ts-page-container py-4 sm:py-6 lg:py-8">
-          <div className="ts-game-heading">
-            <div className="min-w-0">
-              <span className="ts-eyebrow-chip">
-                <Crosshair aria-hidden="true" size={13} />
-                {t("brandTagline")}
-              </span>
-              <h1 className="ts-game-title mt-3 break-words text-balance">{t("gamePageTitle")}</h1>
-              <p className="ts-lead mt-2 max-w-xl text-pretty">{t("gamePageSubtitle")}</p>
-            </div>
-            <span className="ts-game-live" aria-hidden="true">
-              <Radio size={13} />
-              {t("live")}
-            </span>
-          </div>
-
-          <div className="ts-game-grid mt-5 sm:mt-6">
-            <aside className="ts-game-rail hidden lg:block" aria-hidden="true">
-              <div className="ts-rail-note">
-                <span className="ts-feature-icon">
-                  <Crosshair size={18} />
-                </span>
-                <p className="mt-3 text-sm font-semibold text-[var(--text-strong)]">{t("missionBrief")}</p>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--text-subtle)]">{t("noPreselect")}</p>
-              </div>
-              <AdSlot placement="sidebar-left" />
-            </aside>
-
+        {status === "menu" && <GameMenu onStart={() => void startGame()} ready={ready} error={errorMessage} />}
+        <div className="ts-page-container arena" inert={status === "menu"}>
+          <div className="ts-game-grid">
+            <AdSlot placement="sidebar-left" />
             <div className="ts-play-column flex min-w-0 flex-col gap-3 sm:gap-4">
               <GameHUD
                 status={status}
                 speechNotice={speechNotice}
                 errorMessage={errorMessage}
                 onPauseToggle={togglePause}
+                onSettings={() => {
+                  if (status === "playing") togglePause();
+                  setSettingsOpen(true);
+                }}
+                onCancel={() => {
+                  engineRef.current?.editPrefix(true);
+                  focusTypingInput(true);
+                }}
               />
 
               <div className="ts-stage-wrap relative min-w-0">
@@ -483,32 +474,22 @@ export function GameBoard() {
               </div>
 
               {/* Real input, visually hidden: keeps IMEs, screen readers and mobile keyboards working. */}
-              <TypingInput onTyping={handleTyping} onEscape={togglePause} />
+              <TypingInput onEdit={cancel => engineRef.current?.editPrefix(cancel)} onTyping={handleTyping} onEscape={togglePause} />
 
               <div className="w-full lg:hidden">
                 <AdSlot placement="bottom" />
               </div>
             </div>
 
-            <aside className="ts-game-rail hidden lg:block" aria-hidden="true">
-              <AdSlot placement="sidebar-right" />
-              <div className="ts-rail-note ts-rail-note-compact">
-                <span className="ts-eyebrow-dot" />
-                <p className="mt-3 text-xs leading-relaxed text-[var(--text-subtle)]">{t("typeHere")}</p>
-              </div>
-            </aside>
+            <AdSlot placement="sidebar-right" />
           </div>
         </div>
       </main>
 
+      {status === "menu" && <Footer />}
       <AnimatePresence>
-        {status === "menu" ? (
-          <div key="menu" className="ts-menu-backdrop fixed inset-0 z-20 overflow-y-auto p-3 backdrop-blur-sm sm:p-6">
-            <GameMenu onStart={() => void startGame()} ready={ready} />
-          </div>
-        ) : null}
         {status === "paused" ? (
-          <PauseOverlay key="pause" onResume={togglePause} onRestart={restartGame} onQuit={quitToHome} />
+          <PauseOverlay key="pause" settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} onResume={togglePause} onRestart={restartGame} onQuit={quitToHome} />
         ) : null}
         {status === "game-over" && result ? (
           <GameOver key="game-over" result={result} onRestart={restartGame} />

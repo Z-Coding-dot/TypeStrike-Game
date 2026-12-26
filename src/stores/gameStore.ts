@@ -28,7 +28,7 @@ interface GameState {
 
 export const useGameStore = create<GameState>((set) => ({
   status: "menu",
-  mode: "words",
+  mode: "progressive",
   language: "en",
   stats: INITIAL_STATS,
   targets: [],

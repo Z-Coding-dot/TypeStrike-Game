@@ -18,13 +18,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#050b14",
+  themeColor: "#090e16",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang="fa-AF" dir="rtl" suppressHydrationWarning>
       <head>
         <link
           rel="preload"

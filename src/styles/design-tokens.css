@@ -15,14 +15,14 @@
   color-scheme: dark;
 
   /* ── Primitives: surfaces ───────────────────────────────────────────── */
-  --bg-base: #050b14;
-  --bg-surface: #0a1423;
-  --bg-elevated: #101d31;
-  --bg-input: #0d1728;
+  --bg-base: #090e16;
+  --bg-surface: #121b27;
+  --bg-elevated: #1a2735;
+  --bg-input: #101824;
 
   /* ── Primitives: brand and status palette ──────────────────────────── */
-  --color-primary: #22d3ee;
-  --color-primary-strong: #06b6d4;
+  --color-primary: #ff9262;
+  --color-primary-strong: #ff7942;
   --color-secondary: #3b82f6;
   --color-accent: #8b5cf6;
   --color-success: #34d399;
@@ -59,7 +59,7 @@
   /* ── Semantic roles: text ──────────────────────────────────────────── */
   --text-primary: #f1f5f9;
   --text-secondary: #b6c4d6;
-  --text-muted: #8296ad;
+  --text-muted: #9cabbc;
   --color-foreground: var(--text-primary);
   --color-background: var(--bg-base);
   --text-strong: var(--text-primary);
@@ -125,13 +125,34 @@
   --radius-control: var(--radius-md);
   --radius-surface: var(--radius-lg);
 
-  /* ── Elevation: functional only (dialogs and menus) ────────────────── */
+  /* ── Elevation: functional depth for the arcade shell ─────────────── */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.45);
-  /* Legacy compatibility aliases; new UI surfaces stay flat. */
   --shadow-glow: 0 0 0 1px rgba(34, 211, 238, 0.14), 0 0 28px rgba(34, 211, 238, 0.12);
   --shadow-glow-strong: 0 0 0 1px rgba(34, 211, 238, 0.32), 0 0 36px rgba(34, 211, 238, 0.22);
+
+  /* ── Arcade surface system ─────────────────────────────────────────── */
+  --bg-deep: #03070f;
+  --surface-glass: rgba(13, 24, 41, 0.78);
+  --surface-glass-strong: rgba(16, 29, 49, 0.92);
+  --surface-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 38%);
+  --surface-hairline: rgba(255, 255, 255, 0.07);
+  --surface-gradient: linear-gradient(160deg, rgba(17, 32, 54, 0.96), rgba(9, 18, 32, 0.96));
+  --surface-gradient-accent: linear-gradient(
+    150deg,
+    rgba(34, 211, 238, 0.14),
+    rgba(139, 92, 246, 0.1) 48%,
+    rgba(9, 18, 32, 0.96) 100%
+  );
+  --gradient-brand: linear-gradient(100deg, #ff9262 0%, #7dd3fc 42%, #a78bfa 100%);
+  --gradient-cta: linear-gradient(110deg, #ff9262 0%, #38bdf8 45%, #8b5cf6 130%);
+  --glow-primary: 0 12px 36px -14px rgba(34, 211, 238, 0.7);
+  --glow-violet: 0 16px 44px -18px rgba(139, 92, 246, 0.75);
+  --shadow-card: 0 18px 44px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-card-hover: 0 26px 60px -30px rgba(34, 211, 238, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --color-hot: #fbbf24;
+  --text-bright: #ffffff;
 
   /* ── Motion ────────────────────────────────────────────────────────── */
   --duration-fast: 150ms;

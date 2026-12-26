@@ -1,3 +1,4 @@
+import dariRecordings from "@/data/fa-AF/recordings.json";
 import { SpeechSystem, type SpeechStatus } from "@/game/systems/SpeechSystem";
 import type { LanguageCode } from "@/types/language";
 
@@ -38,6 +39,7 @@ export class GameAudioController {
   private rate = 1;
   private volume = 0.8;
 
+  private recording: HTMLAudioElement | null = null;
   private speech: SpeechSystem | null = null;
   private readonly activeSounds = new Set<HTMLAudioElement>();
   private generation = 0;
@@ -100,12 +102,28 @@ export class GameAudioController {
     const generation = this.generation;
     const system = this.ensureSpeech();
     if (!system || generation !== this.generation) return;
+    const index = language === "fa-AF" ? dariRecordings.indexOf(text) : -1;
+    this.recording?.pause();
+    this.recording = null;
+    if (index >= 0 && typeof Audio !== "undefined") {
+      system.cancel();
+      const clip = new Audio("/sounds/dari/" + index + ".wav");
+      this.recording = clip;
+      clip.volume = this.volume;
+      clip.playbackRate = this.rate;
+      void clip.play().catch(() => {
+        if (this.recording === clip && generation === this.generation) system.speak(text, language);
+      });
+      return;
+    }
     system.speak(text, language);
   }
 
   /** Invalidates pending speech and stops any utterance in all queues. */
   cancelSpeech(): void {
     this.generation += 1;
+    this.recording?.pause();
+    this.recording = null;
     this.speech?.cancel();
     if (typeof window === "undefined") return;
     try {
@@ -133,7 +151,13 @@ export class GameAudioController {
       audio.onended = finish;
       audio.onerror = finish;
       void audio.play().catch((error: unknown) => {
-        console.warn("TypeStrike: sound playback was blocked", error);
+        // stopAll() intentionally interrupts playback; that AbortError is not
+        // a blocked sound and should not spam the console on tab close.
+        const abortedByUs =
+          error instanceof DOMException &&
+          error.name === "AbortError" &&
+          !this.activeSounds.has(audio);
+        if (!abortedByUs) console.warn("TypeStrike: sound playback was blocked", error);
         finish();
       });
     } catch (error) {

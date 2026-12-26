@@ -1,10 +1,11 @@
 import { clamp, LEVEL_BASE } from "@/lib/constants";
-import type { GameMode, LevelConfig } from "@/types/game";
+import type { GameMode, LevelConfig, TargetKind } from "@/types/game";
 
 /** Per-mode growth in targets required to clear each successive level. */
 const QUOTA_GROWTH: Record<GameMode, number> = {
+  progressive: 2,
   letters: 1.5,
-  words: 1.2,
+  words: 2,
   sentences: 1,
 };
 
@@ -26,14 +27,17 @@ export function getLevelConfig(mode: GameMode, level: number): LevelConfig {
   const steps = safeLevel - 1;
 
   const quota = Math.round(base.quota + steps * QUOTA_GROWTH[mode]);
-  const maxConcurrent = Math.min(base.maxConcurrent + Math.floor(steps / 3), MAX_VISIBLE_TARGETS, quota);
-  const speed = roundTo(base.speed * (1 + 0.055 * steps), 1);
+  const maxConcurrent = Math.min(base.maxConcurrent + Math.floor(steps / (mode === "words" ? 2 : 3)), MAX_VISIBLE_TARGETS, quota);
+  const speed = roundTo(base.speed * (1 + (mode === "progressive" ? 0.1 : 0.055) * Math.min(steps, 25)), 1);
   const spawnIntervalMs = Math.max(320, Math.round(base.spawnIntervalMs / (1 + 0.045 * steps)));
 
   let minLength: number;
   let maxLength: number;
 
-  if (mode === "letters") {
+  if (mode === "progressive") {
+    minLength = 1;
+    maxLength = steps ? Math.min(12, 3 + steps) : 1;
+  } else if (mode === "letters") {
     minLength = base.minLength;
     maxLength = base.maxLength;
   } else if (mode === "words") {
@@ -64,4 +68,13 @@ export class LevelSystem {
   static getLevelConfig(mode: GameMode, level: number): LevelConfig {
     return getLevelConfig(mode, level);
   }
+}
+
+/** The schedule counts successful spawns, so a blocked lane never skips a lesson. */
+export function nextKind(level: number, index: number): TargetKind {
+  if (level === 1) return "letter";
+  if (level === 2) return index % 2 === 0 ? "word" : "letter";
+  const period = level < 5 ? 7 : level < 9 ? 5 : 4;
+  if (index % period === 0) return "sentence";
+  return index % period === 2 ? "letter" : "word";
 }

@@ -25,7 +25,7 @@ test("mobile viewport has no horizontal overflow and keeps controls reachable", 
 
   await expect(page.getByTestId("ad-sidebar-left")).toBeHidden();
   await expect(page.getByTestId("ad-sidebar-right")).toBeHidden();
-  await expect(page.getByTestId("ad-bottom")).toBeVisible();
+  await expect(page.getByTestId("ad-bottom")).toBeHidden();
   await expect(page.getByTestId("game-scene")).toBeVisible();
 
   const input = page.getByTestId("typing-input");
@@ -45,6 +45,8 @@ test("mobile viewport has no horizontal overflow and keeps controls reachable", 
 test("tablet hides side advertising while keeping the game centered", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/game");
+  await expect(page.getByTestId("game-menu")).toBeVisible();
+  await startFromMenu(page);
   await expect(page.getByTestId("ad-sidebar-left")).toBeHidden();
   await expect(page.getByTestId("ad-sidebar-right")).toBeHidden();
   await expect(page.getByTestId("game-scene")).toBeVisible();
@@ -53,15 +55,16 @@ test("tablet hides side advertising while keeping the game centered", async ({ p
   expect(scene?.width ?? 0).toBeGreaterThan(600);
 });
 
-test("desktop uses side ad slots and a dominant center scene", async ({ page }) => {
+test("desktop hides inactive ad slots and a dominant center scene", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/game");
-  await expect(page.getByTestId("ad-sidebar-left")).toBeVisible();
-  await expect(page.getByTestId("ad-sidebar-right")).toBeVisible();
+  await expect(page.getByTestId("game-menu")).toBeVisible();
+  await startFromMenu(page);
+  await expect(page.getByTestId("ad-sidebar-left")).toBeHidden();
+  await expect(page.getByTestId("ad-sidebar-right")).toBeHidden();
 
   const scene = await page.getByTestId("game-scene").boundingBox();
-  const sidebar = await page.getByTestId("ad-sidebar-left").boundingBox();
-  expect(scene?.width ?? 0).toBeGreaterThan((sidebar?.width ?? 0) * 2);
+  expect(scene?.width ?? 0).toBeGreaterThan(800);
 });
 
 test("settings page fits narrow screens in both languages", async ({ page }) => {
@@ -101,14 +104,15 @@ test("about page fits narrow screens in both languages", async ({ page }) => {
   expect(titleBox?.width ?? 0).toBeLessThanOrEqual(320);
 });
 
-test("mobile header keeps settings reachable without a menu", async ({ page }) => {
+test("mobile footer keeps settings reachable without a menu", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/");
+  await page.getByTestId("language-en").first().click();
 
-  const header = page.getByTestId("site-header");
-  await expect(header.getByTestId("mobile-menu-toggle")).toHaveCount(0);
+  const footer = page.getByTestId("site-footer");
+  await expect(footer.getByTestId("mobile-menu-toggle")).toHaveCount(0);
 
-  const settingsLink = header.getByRole("link", { name: "Settings" });
+  const settingsLink = footer.getByRole("link", { name: "Settings" });
   await expect(settingsLink).toBeVisible();
   await settingsLink.click();
 
@@ -131,12 +135,13 @@ test("overlays scroll instead of clipping on short screens", async ({ page }) =>
 test("navigation stays visible at desktop width without a drawer", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
+  await page.getByTestId("language-en").first().click();
 
-  const header = page.getByTestId("site-header");
-  await expect(header.getByTestId("mobile-menu-toggle")).toHaveCount(0);
+  const footer = page.getByTestId("site-footer");
+  await expect(footer.getByTestId("mobile-menu-toggle")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  const nav = header.getByRole("navigation", { name: "Main navigation" });
+  const nav = footer.getByRole("navigation", { name: "Main navigation" });
   await expect(nav.getByRole("link")).toHaveCount(5);
   const home = nav.getByRole("link", { name: "Home" });
   await expect(home).toBeVisible();

@@ -5,7 +5,6 @@ import { Home, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useI18n } from "@/hooks/useI18n";
-import { MODE_LABELS } from "@/lib/constants";
 import { LANGUAGE_DEFINITIONS } from "@/types/language";
 import type { GameResult } from "@/types/game";
 
@@ -44,7 +43,7 @@ export function GameResults({ result, onRestart, heading = "results" }: GameResu
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.24 }}
-      className="ts-overlay fixed inset-0 z-40 flex items-center justify-center overflow-y-auto p-4"
+      className="ts-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="results-title"
@@ -58,7 +57,7 @@ export function GameResults({ result, onRestart, heading = "results" }: GameResu
           </h2>
           <p className="max-w-full break-words text-xs text-[var(--text-subtle)]">
             {result.completed ? t("levelComplete") : t("gameOver")} ·{" "}
-            {MODE_LABELS[result.language][result.mode]} · {LANGUAGE_DEFINITIONS[result.language].nativeLabel}
+            {LANGUAGE_DEFINITIONS[result.language].nativeLabel}
           </p>
         </header>
 
