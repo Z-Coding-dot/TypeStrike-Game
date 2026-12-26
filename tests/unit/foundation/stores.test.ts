@@ -49,7 +49,6 @@ describe("local game stores", () => {
 
   it("keeps session state isolated and exposes settings snapshots", () => {
     useSettingsStore.getState().setLanguage("fa-AF");
-    useSettingsStore.getState().setMode("sentences");
     useSettingsStore.getState().setSpeechEnabled(false);
 
     expect(selectGameSettings(useSettingsStore.getState()).speechEnabled).toBe(false);
@@ -60,7 +59,19 @@ describe("local game stores", () => {
     expect(useGameStore.getState().stats.score).toBe(120);
 
     useSettingsStore.getState().setLanguage("en");
-    useSettingsStore.getState().setMode("words");
     useSettingsStore.getState().setSpeechEnabled(true);
+  });
+});
+
+it("keeps separate records for each language and mode", () => {
+  const store = useStatsStore.getState();
+  store.resetStatistics();
+  store.recordResult(result(350, 2));
+  store.recordResult({ ...result(120, 1), language: "fa-AF" });
+  store.recordResult({ ...result(250, 1), mode: "letters" });
+  expect(useStatsStore.getState().records).toMatchObject({
+    "en/words": { score: 350, wave: 2 },
+    "fa-AF/words": { score: 120 },
+    "en/letters": { score: 250 },
   });
 });

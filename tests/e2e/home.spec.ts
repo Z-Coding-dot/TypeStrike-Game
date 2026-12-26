@@ -14,11 +14,13 @@ test.describe("home page", () => {
       }
     });
     await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fa-AF");
+    await chooseLanguage(page, "en");
   });
 
-  test("loads with a heading, header and call to action", async ({ page }) => {
+  test("loads with a heading, footer and call to action", async ({ page }) => {
     await expect(page).toHaveTitle(/TypeStrike/);
-    await expect(page.getByTestId("site-header")).toBeVisible();
+    await expect(page.getByTestId("site-header")).toHaveCount(0);
     await expect(page.getByTestId("site-footer")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("hero-title")).toBeVisible();
@@ -64,6 +66,7 @@ test.describe("home page", () => {
   test("hero copy fits narrow screens in both languages", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/");
+    await chooseLanguage(page, "en");
 
     const readOverflow = () =>
       page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -81,6 +84,7 @@ test.describe("home page", () => {
   test("has no horizontal overflow at a mobile viewport in either language", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
+    await chooseLanguage(page, "en");
 
     const readOverflow = () =>
       page.evaluate(() => ({

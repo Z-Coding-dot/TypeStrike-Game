@@ -63,11 +63,11 @@ export function useSpeech(): UseSpeechResult {
   }, []);
 
   const notice = useMemo(() => {
-    if (!status.supported) return t("speechUnavailable");
     if (!status.enabled) return null;
     if (language === "fa-AF" && !status.persianVoiceAvailable) {
       return t("speechUnsupportedLanguage");
     }
+    if (!status.supported) return t("speechUnavailable");
     if (language === "en" && !status.englishVoiceAvailable) {
       return t("noSpeechVoice");
     }

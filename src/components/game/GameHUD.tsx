@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { Crosshair, Keyboard, Pause, Play, Settings2 } from "lucide-react";
+import { useGameStore } from "@/stores/gameStore";
+import { formatDuration } from "@/game/utils/gameCalculations";
+import { X, Keyboard, Pause, Play, Settings2 } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/hooks/useI18n";
 import type { GameStatus } from "@/types/game";
@@ -11,16 +12,14 @@ interface GameHUDProps {
   status: GameStatus;
   speechNotice: string | null;
   errorMessage: string | null;
+  onSettings: () => void;
+  onCancel: () => void;
   onPauseToggle: () => void;
 }
 
-/**
- * Active-play controls only. Scores, lives, WPM, accuracy, time, mode and
- * language are intentionally not shown while playing: the result screen keeps
- * the full report and the navbar owns language selection.
- */
-export function GameHUD({ status, speechNotice, errorMessage, onPauseToggle }: GameHUDProps) {
+export function GameHUD({ status, onSettings, onCancel, speechNotice, errorMessage, onPauseToggle }: GameHUDProps) {
   const { t } = useI18n();
+  const stats = useGameStore(state => state.stats);
   const isPaused = status === "paused";
 
   return (
@@ -30,12 +29,15 @@ export function GameHUD({ status, speechNotice, errorMessage, onPauseToggle }: G
       data-testid="game-hud"
     >
       <div className="flex min-h-11 items-center justify-between gap-2 px-2 sm:px-3">
-        <span className="ts-hud-label" aria-hidden="true">
-          <Crosshair size={13} />
-          <span dir="ltr">TypeStrike // Range</span>
-        </span>
+        <strong className="ts-numeric text-sm" data-testid="hud-score">
+          {t("score")} <bdi>{stats.score}</bdi>
+        </strong>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <IconButton type="button" aria-label={t("cancelTarget")} title={t("cancelTarget")}
+            onClick={onCancel} disabled={status !== "playing"}>
+            <X size={16} aria-hidden="true" />
+          </IconButton>
           <IconButton
             type="button"
             aria-label={t("openKeyboard")}
@@ -48,15 +50,16 @@ export function GameHUD({ status, speechNotice, errorMessage, onPauseToggle }: G
           >
             <Keyboard className="size-4" aria-hidden="true" />
           </IconButton>
-          <Link
-            href="/settings"
+          <IconButton
+            type="button"
+            onClick={onSettings}
+            disabled={status !== "playing"}
             aria-label={t("settings")}
             title={t("settings")}
             data-testid="open-settings"
-            className="ts-icon-btn focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <Settings2 className="size-4" aria-hidden="true" />
-          </Link>
+          </IconButton>
           <IconButton
             type="button"
             aria-label={isPaused ? t("resume") : t("pause")}
@@ -69,6 +72,17 @@ export function GameHUD({ status, speechNotice, errorMessage, onPauseToggle }: G
           </IconButton>
         </div>
       </div>
+
+      <dl className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 pb-2 text-xs tabular-nums">
+        {([
+          ["level", stats.level], ["lives", stats.lives], ["wpm", stats.wpm],
+          ["accuracy", stats.accuracy + "%"], ["combo", stats.combo], ["time", formatDuration(stats.elapsedMs)],
+        ] as const).map(([key, value]) => (
+          <div key={key} className="flex gap-1" data-testid={"hud-" + key}>
+            <dt>{t(key)}</dt><dd dir="ltr" className="font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
 
       {speechNotice ? (
         <p role="status" className="ts-hud-notice" data-testid="speech-notice">

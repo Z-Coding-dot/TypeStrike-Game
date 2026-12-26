@@ -120,12 +120,29 @@
   --radius-control: var(--radius-md);
   --radius-surface: var(--radius-lg);
 
-  /* Elevation: functional only */
+  /* Elevation: functional depth for the arcade shell */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.45);
   --shadow-glow: 0 0 0 1px rgba(34, 211, 238, 0.14), 0 0 28px rgba(34, 211, 238, 0.12);
   --shadow-glow-strong: 0 0 0 1px rgba(34, 211, 238, 0.32), 0 0 36px rgba(34, 211, 238, 0.22);
+
+  /* Arcade surface system */
+  --bg-deep: #03070f;
+  --surface-glass: rgba(13, 24, 41, 0.78);
+  --surface-glass-strong: rgba(16, 29, 49, 0.92);
+  --surface-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 38%);
+  --surface-hairline: rgba(255, 255, 255, 0.07);
+  --surface-gradient: linear-gradient(160deg, rgba(17, 32, 54, 0.96), rgba(9, 18, 32, 0.96));
+  --surface-gradient-accent: linear-gradient(150deg, rgba(34, 211, 238, 0.14), rgba(139, 92, 246, 0.1) 48%, rgba(9, 18, 32, 0.96) 100%);
+  --gradient-brand: linear-gradient(100deg, #22d3ee 0%, #7dd3fc 42%, #a78bfa 100%);
+  --gradient-cta: linear-gradient(110deg, #22d3ee 0%, #38bdf8 45%, #8b5cf6 130%);
+  --glow-primary: 0 12px 36px -14px rgba(34, 211, 238, 0.7);
+  --glow-violet: 0 16px 44px -18px rgba(139, 92, 246, 0.75);
+  --shadow-card: 0 18px 44px -28px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-card-hover: 0 26px 60px -30px rgba(34, 211, 238, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --color-hot: #fbbf24;
+  --text-bright: #ffffff;
 
   /* Motion */
   --duration-fast: 150ms;

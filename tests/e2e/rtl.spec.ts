@@ -1,3 +1,4 @@
+import { reachWave } from "./progression";
 import { expect, test, type Page } from "@playwright/test";
 
 function parseScore(text: string | null): number {
@@ -46,6 +47,7 @@ test("Persian target text is preserved and matched grapheme by grapheme", async 
   await expect(page.getByTestId("start-game")).toBeEnabled({ timeout: 20_000 });
   await page.getByTestId("start-game").click();
 
+  await reachWave(page, 2);
   const target = page.getByTestId("target-item").first();
   await expect(target).toBeVisible({ timeout: 20_000 });
   const targetText = (await target.innerText()).trim();
@@ -55,11 +57,12 @@ test("Persian target text is preserved and matched grapheme by grapheme", async 
   const scoreBefore = await score(page);
   await input.focus();
 
-  // A partial Persian prefix must survive unchanged in the RTL input; a fully
-  // matched target is consumed and the input is cleared by the game.
+  // Persian graphemes are never reordered. Each one fires its own projectile
+  // and releases the input, so the next grapheme starts from a clean field.
   const firstGrapheme = Array.from(targetText)[0] ?? targetText;
   await page.keyboard.insertText(firstGrapheme);
-  await expect(input).toHaveValue(firstGrapheme);
+  await expect(input).toHaveValue("");
+  await expect(target).toHaveAttribute("data-matched", "1");
 
   await page.keyboard.insertText(targetText.slice(firstGrapheme.length));
   await expect(input).toHaveValue("");
@@ -68,6 +71,7 @@ test("Persian target text is preserved and matched grapheme by grapheme", async 
 
 test("English mode still matches English targets after switching back", async ({ page }) => {
   await page.goto("/game");
+  await page.getByTestId("language-en").first().click();
   await expect(page.getByTestId("start-game")).toBeEnabled({ timeout: 20_000 });
   await page.getByTestId("start-game").click();
 

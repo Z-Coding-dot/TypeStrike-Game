@@ -8,9 +8,7 @@ describe("textNormalization", () => {
   });
 
   it("maps Arabic yeh/kaf to Persian forms without changing meaning", () => {
-    // Contract codepoint for Arabic kaf is U+06AF; comparison uses U+06A9
-    // so real Persian content still matches without conflating ک and گ.
-    expect(normalizeText("كتاب و قلمي", "fa-AF")).toBe("\u06AFتاب و قلمی");
+    expect(normalizeText("كتاب و قلمي", "fa-AF")).toBe("\u06A9تاب و قلمی");
     expect(normalizeText("كتاب", "en")).toBe("كتاب");
   });
 

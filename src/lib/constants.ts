@@ -1,5 +1,4 @@
 import type { GameMode, LevelConfig } from "@/types/game";
-import type { LanguageCode } from "@/types/language";
 
 export const MAX_LIVES = 3;
 export const WPM_WORD_LENGTH = 5;
@@ -21,34 +20,16 @@ export const STORAGE_KEYS = {
   mode: "typestrike.mode.v1",
 } as const;
 
-export const MODE_LABELS: Record<LanguageCode, Record<GameMode, string>> = {
-  en: {
-    letters: "Letter Strike",
-    words: "Word Strike",
-    sentences: "Sentence Strike",
-  },
-  "fa-AF": {
-    letters: "حرف\u200cزن",
-    words: "واژه\u200cزن",
-    sentences: "جمله\u200cزن",
-  },
-};
-
-export const MODE_DESCRIPTIONS: Record<LanguageCode, Record<GameMode, string>> = {
-  en: {
-    letters: "React faster as single characters close in on your ship.",
-    words: "Lock onto incoming words and fire with a complete match.",
-    sentences: "Type full sentences to destroy high-value targets.",
-  },
-  "fa-AF": {
-    letters: "با نزدیک شدن حرف‌ها به سفینه، سریعتر واکنش نشان دهید.",
-    words: "واژه‌های در حال حرکت را با تایپ کامل هدف بگیرید.",
-    sentences: "جمله‌های کامل را تایپ کنید تا اهداف ارزشمندتر را نابود کنید.",
-  },
-};
-
 /** Base tuning values. LevelSystem extends them smoothly without a hard cap. */
 export const LEVEL_BASE: Record<GameMode, Omit<LevelConfig, "level" | "complexity">> = {
+  progressive: {
+    quota: 4,
+    maxConcurrent: 2,
+    speed: 30,
+    spawnIntervalMs: 1750,
+    minLength: 1,
+    maxLength: 1,
+  },
   letters: {
     quota: 8,
     maxConcurrent: 3,
@@ -67,7 +48,7 @@ export const LEVEL_BASE: Record<GameMode, Omit<LevelConfig, "level" | "complexit
   },
   sentences: {
     quota: 4,
-    maxConcurrent: 2,
+    maxConcurrent: 1,
     speed: 34,
     spawnIntervalMs: 2100,
     minLength: 8,

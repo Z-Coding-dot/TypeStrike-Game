@@ -17,8 +17,12 @@ import {
   calculateAccuracy,
   calculateWpm,
 } from "@/game/utils/gameCalculations";
-import { graphemeLength, normalizeForComparison, toGraphemes } from "@/game/utils/textNormalization";
-import { findBestCandidate, getMatchedGraphemeCount, matchesTarget } from "@/game/utils/wordValidation";
+import {
+  graphemeLength,
+  normalizeForTyping,
+  normalizedGraphemes,
+  toGraphemes,
+} from "@/game/utils/textNormalization";
 import { getGameArenaGeometry, MIN_ARENA_HEIGHT, MIN_ARENA_WIDTH } from "@/game/systems/GameGeometry";
 import type { TargetManager, TargetManagerBounds } from "./TargetManager";
 import type { GameScene } from "./GameScene";
@@ -64,14 +68,17 @@ export class GameEngine implements GameEngineApi {
   private bootAttempt = 0;
   private renderAttempt = 0;
   private removeContextLostListener: (() => void) | null = null;
-  private readonly pendingShots = new Map<string, TargetData>();
+  private shotSequence = 0;
 
   private initialized = false;
   private destroyed = false;
-  private destroyedThisLevel = 0;
+  private resolvedThisLevel = 0;
   private levelCompletePending = false;
-  private lastTypedGraphemes: string[] = [];
+  private prefix = "";
+  private readonly suffixes = new Map<string, string>();
+  private candidates = new Set<string>();
 
+  private readonly recentHits: { at: number; count: number }[] = [];
   private startedAt: number | null = null;
   private elapsedBeforePause = 0;
   private lastStatsEmitAt = 0;
@@ -172,8 +179,13 @@ export class GameEngine implements GameEngineApi {
       },
       onShotImpact: (target) => {
         if (attempt !== this.renderAttempt) return;
-        this.config.callbacks.onShotImpact?.(target);
-        this.finalizeShot(target);
+        try {
+          this.config.callbacks.onShotImpact?.(target);
+        } catch (error) {
+          this.config.callbacks.onError(
+            error instanceof Error ? error.message : "Shot impact failed",
+          );
+        }
       },
     });
     this.scene.setAnimationsEnabled(this.settings.animationsEnabled);
@@ -184,7 +196,7 @@ export class GameEngine implements GameEngineApi {
       parent: container,
       width,
       height,
-      backgroundColor: "#050B14",
+      backgroundColor: "#090E16",
       scale: {
         mode: Phaser.Scale.RESIZE,
         width,
@@ -245,9 +257,7 @@ export class GameEngine implements GameEngineApi {
     const height = Math.max(MIN_CANVAS_HEIGHT, container.clientHeight || 600);
     const wasPaused = this.status === "paused";
 
-    // The old scene's projectile tweens disappear with the renderer. Settle any
-    // in-flight shots first so their targets cannot stay frozen forever.
-    this.resolvePendingShots();
+
     this.renderer = "Canvas";
     this.config.callbacks.onRendererChange?.("Canvas");
     try {
@@ -296,12 +306,6 @@ export class GameEngine implements GameEngineApi {
     this.startClock();
     this.scene?.setPaused(false);
     this.setStatus("playing");
-
-    // Shots can be settled while paused (for example when animations are
-    // switched off). Finish a level that was reached during that pause.
-    if (this.levelCompletePending && this.destroyedThisLevel >= this.levelConfig.quota) {
-      this.completeLevel();
-    }
   }
 
   advanceLevel(): void {
@@ -309,12 +313,13 @@ export class GameEngine implements GameEngineApi {
 
     const nextLevel = this.stats.level + 1;
     this.targets = [];
-    this.pendingShots.clear();
-    this.destroyedThisLevel = 0;
+    this.resolvedThisLevel = 0;
     this.levelCompletePending = false;
-    this.lastTypedGraphemes = [];
+    this.prefix = "";
+    this.candidates.clear();
+    this.suffixes.clear();
     this.levelConfig = getLevelConfig(this.config.mode, nextLevel);
-    this.stats = { ...this.stats, level: nextLevel };
+    this.stats = { ...this.stats, level: nextLevel, waveProgress: 0 };
 
     this.targetManager?.clear();
     this.targetManager?.setLevel(this.levelConfig);
@@ -330,7 +335,6 @@ export class GameEngine implements GameEngineApi {
   restart(): void {
     if (this.destroyed) return;
 
-    this.pendingShots.clear();
     this.resetSession();
     this.startClock();
     this.scene?.clearTargets(true);
@@ -348,7 +352,6 @@ export class GameEngine implements GameEngineApi {
     this.resolveSceneReady?.();
 
     this.freezeClock();
-    this.pendingShots.clear();
     this.targetManager?.clear();
     this.targetManager = null;
     this.targetManagerFactory = null;
@@ -371,173 +374,88 @@ export class GameEngine implements GameEngineApi {
     if (this.status !== "playing" || this.destroyed) return { ...EMPTY_ATTEMPT };
 
     const language = this.config.language;
-    const typedGraphemes = toGraphemes(normalizeForComparison(value, language));
-    const previous = this.lastTypedGraphemes;
-    const appendedGraphemes = isGraphemePrefix(previous, typedGraphemes)
-      ? typedGraphemes.slice(previous.length)
-      : [];
-    this.lastTypedGraphemes = typedGraphemes;
-
-    // A target already hit by an in-flight projectile can never be shot twice.
-    const hittableTargets = this.targets.filter(
-      (target) => !target.destroying && !this.pendingShots.has(target.id),
-    );
-    const candidate = findBestCandidate(value, hittableTargets, language);
-    const candidateGraphemes = candidate ? toGraphemes(normalizeForComparison(candidate.text, language)) : [];
-
-    let correctDelta = 0;
-    let incorrectDelta = 0;
-    for (let index = 0; index < appendedGraphemes.length; index += 1) {
-      const expected = candidateGraphemes[previous.length + index];
-      if (expected !== undefined && appendedGraphemes[index] === expected) correctDelta += 1;
-      else incorrectDelta += 1;
+    const input = normalizeForTyping(value, language);
+    if (!input) return { ...EMPTY_ATTEMPT };
+    let prefix = normalizeForTyping(this.prefix + input, language);
+    const count = normalizedGraphemes(input, language).length;
+    let matches = this.matching(prefix);
+    // A half-space is joined to the preceding Dari grapheme and is no longer
+    // visible after the shot. Accept the next letter with or without that joiner.
+    if (!matches.length && language === "fa-AF" && this.prefix && /^\p{Letter}/u.test(input)) {
+      prefix = this.prefix + "\u200c" + input;
+      matches = this.matching(prefix);
     }
-
-    this.stats = {
-      ...this.stats,
-      correctChars: this.stats.correctChars + correctDelta,
-      incorrectChars: this.stats.incorrectChars + incorrectDelta,
-      totalAttempts: this.stats.totalAttempts + appendedGraphemes.length,
-    };
-
-    if (!candidate) {
-      return this.rejectInput(correctDelta, incorrectDelta, typedGraphemes.length);
-    }
-
-    const matched = getMatchedGraphemeCount(value, candidate.text, language);
-    this.applyMatched(candidate.id, matched);
-    // A shared prefix can be correct while later characters are wrong. Once
-    // input diverges it can never become valid by appending more characters,
-    // so it must be released instead of trapping the keyboard.
-    const diverged = matched < typedGraphemes.length;
-
-    if (this.config.mode === "letters") {
-      // One correctly typed grapheme = one bullet. The input resets after every
-      // shot so a multi-grapheme letter target needs one shot per remaining letter.
-      const hasCorrectLetter =
-        matched >= 1 &&
-        appendedGraphemes.some(
-          (grapheme, index) => grapheme === candidateGraphemes[previous.length + index],
-        );
-      if (!hasCorrectLetter) {
-        return this.rejectInput(correctDelta, incorrectDelta, typedGraphemes.length);
-      }
-      return this.fireShot(candidate, true, correctDelta, incorrectDelta);
-    }
-
-    // Word and sentence modes fire a single projectile only for the full text.
-    const isComplete =
-      !diverged &&
-      matched >= graphemeLength(candidate.text) &&
-      matchesTarget(value, candidate.text, language);
-    if (!isComplete) {
-      if (diverged) {
-        return this.rejectInput(correctDelta, incorrectDelta, typedGraphemes.length);
-      }
+    if (!matches.length) {
+      this.stats.combo = 0;
+      this.stats.incorrectChars += count;
+      this.stats.totalAttempts += count;
       this.refreshDerivedStats();
       this.emitStats();
-      return {
-        accepted: true,
-        matchedTargetId: null,
-        resetInput: false,
-        correctDelta,
-        incorrectDelta,
-      };
+      this.config.callbacks.onInputReset();
+      return { ...EMPTY_ATTEMPT, resetInput: true, incorrectDelta: count };
     }
-    return this.fireShot(candidate, false, correctDelta, incorrectDelta);
-  }
 
-  /** Releases stale, unmatched input so the next keystroke starts cleanly. */
-  private rejectInput(correctDelta: number, incorrectDelta: number, typedLength: number): TypingAttemptResult {
-    this.lastTypedGraphemes = [];
+    // Stable sort preserves spawn order for equal danger. Exact wins over longer prefixes.
+    const exact = matches.filter(t => normalizeForTyping(t.text, language) === prefix);
+    const target = (exact.length ? exact : matches).sort((a,b) => b.y - a.y)[0];
+    const total = graphemeLength(target.text);
+    const progress = graphemeLength(prefix);
+    const previous = graphemeLength(this.prefix);
+    const correctDelta = Math.max(0, progress - previous);
+    if (correctDelta) this.recentHits.push({ at: this.getElapsedMs(), count: correctDelta });
+    this.stats.correctChars += correctDelta;
+    this.stats.totalAttempts += correctDelta;
+    this.setPrefix(prefix, matches);
+    this.config.callbacks.onInputReset();
     this.refreshDerivedStats();
     this.emitStats();
-    if (typedLength === 0) return { ...EMPTY_ATTEMPT, correctDelta, incorrectDelta };
 
-    this.config.callbacks.onInputReset();
-    return {
-      accepted: false,
-      matchedTargetId: null,
-      resetInput: true,
-      correctDelta,
-      incorrectDelta,
-    };
+    for (let step = previous + 1; step <= progress; step++) {
+      const final = step === progress && exact.length > 0;
+      const shot = { ...target, shotId: target.id + "-" + ++this.shotSequence,
+        matchedGraphemes: step, remainingGraphemes: total - step, destroying: final };
+      try {
+        this.scene?.playDestroy(shot, final);
+      } catch (error) {
+        this.config.callbacks.onError(error instanceof Error ? error.message : "Shot animation failed");
+      }
+    }
+    if (exact.length) {
+      this.setPrefix("", []);
+      this.completeTarget(target);
+    }
+    return { accepted: true, matchedTargetId: exact.length || matches.length === 1 ? target.id : null,
+      resetInput: true, correctDelta, incorrectDelta: 0 };
   }
 
-  /** Creates exactly one projectile for one settled, correct shot. */
-  private fireShot(
-    target: TargetData,
-    removeOneLetter: boolean,
-    correctDelta: number,
-    incorrectDelta: number,
-  ): TypingAttemptResult {
-    if (this.pendingShots.has(target.id) || target.destroying) {
-      this.refreshDerivedStats();
-      this.emitStats();
-      return { ...EMPTY_ATTEMPT, correctDelta, incorrectDelta };
+  private matching(prefix: string, editing = false): TargetData[] {
+    return this.getTargets().filter(t =>
+      !t.destroying && (editing || !this.prefix || this.candidates.has(t.id)) &&
+      normalizeForTyping(t.text, this.config.language).startsWith(prefix));
+  }
+
+  private setPrefix(prefix: string, matches: TargetData[]): void {
+    this.prefix = prefix;
+    this.candidates = new Set(matches.map(t => t.id));
+    const progress = graphemeLength(prefix);
+    this.suffixes.clear();
+    for (const target of matches) {
+      // Keep the original casing and joined script. Only the label changes.
+      const suffix = toGraphemes(target.text).slice(progress).join("");
+      this.suffixes.set(target.id, suffix);
     }
-
-    const frozen = this.targetManager?.markDestroying(target.id) ?? this.freezeLocalTarget(target.id);
-    if (!frozen) {
-      this.refreshDerivedStats();
-      this.emitStats();
-      return { ...EMPTY_ATTEMPT, correctDelta, incorrectDelta };
-    }
-
-    const baseText = target.baseText ?? target.text;
-    const remainingBefore = target.remainingGraphemes ?? graphemeLength(target.text);
-    const remainingAfter = removeOneLetter ? Math.max(0, remainingBefore - 1) : 0;
-    const remainingText =
-      remainingAfter > 0 ? toGraphemes(target.text).slice(1).join("") : target.text;
-
-    const snapshot: TargetData = {
-      ...target,
-      baseText,
-      displayText: remainingAfter > 0 ? remainingText : target.text,
-      remainingGraphemes: remainingAfter,
-      matchedGraphemes: graphemeLength(target.text),
-      destroying: true,
-    };
-    this.pendingShots.set(snapshot.id, snapshot);
-    this.lastTypedGraphemes = [];
-    this.config.callbacks.onInputReset();
     this.emitTargets();
-
-    // With no renderer (unit tests/headless mode) there is no projectile tween
-    // to report impact, so finalize synchronously.
-    if (this.scene) this.scene.playDestroy(snapshot, remainingAfter === 0);
-    else this.finalizeShot(snapshot);
-
-    return {
-      accepted: true,
-      matchedTargetId: snapshot.id,
-      resetInput: true,
-      correctDelta,
-      incorrectDelta,
-    };
   }
 
-  /** Called by GameScene when the projectile reaches its target. */
-  private finalizeShot(target: TargetData): void {
-    const shot = this.pendingShots.get(target.id);
-    if (this.destroyed || !shot || (this.status !== "playing" && this.status !== "paused")) return;
-    this.pendingShots.delete(target.id);
+  editPrefix(cancel = false): void {
+    if (this.status !== "playing" || this.destroyed) return;
+    const prefix = cancel ? "" : normalizedGraphemes(this.prefix, this.config.language).slice(0,-1).join("");
+    this.setPrefix(prefix, prefix ? this.matching(prefix, true) : []);
+  }
 
-    if ((shot.remainingGraphemes ?? 0) > 0) {
-      // One letter was removed. The target stays alive and resumes moving.
-      const applied =
-        this.targetManager?.applyLetterShot(
-          shot.id,
-          shot.displayText ?? toGraphemes(shot.text).slice(1).join(""),
-          shot.remainingGraphemes ?? 0,
-        ) ?? this.applyLocalLetterShot(shot);
-      if (!applied) return;
-      this.emitTargets();
-      return;
-    }
-
-    const destroyed =
-      this.targetManager?.remove(target.id) ?? this.removeLocalTarget(target.id) ?? { ...shot, destroying: false };
+  private completeTarget(target: TargetData): void {
+    const destroyed = this.targetManager?.remove(target.id) ?? this.removeLocalTarget(target.id);
+    if (!destroyed) return;
     const scoreText = destroyed.baseText ?? destroyed.text;
     const breakdown = this.scoring.scoreTarget(
       destroyed.kind,
@@ -553,51 +471,28 @@ export class GameEngine implements GameEngineApi {
       maxCombo: Math.max(this.stats.maxCombo, combo),
       targetsCompleted: this.stats.targetsCompleted + 1,
     };
-    this.destroyedThisLevel += 1;
+    this.stats.waveProgress = ++this.resolvedThisLevel;
     this.refreshDerivedStats();
     this.emitStats();
     this.emitTargets();
-    this.config.callbacks.onTargetDestroyed({
-      ...destroyed,
-      text: scoreText,
-      displayText: scoreText,
-      destroying: false,
-    });
+    try {
+      this.config.callbacks.onTargetDestroyed({
+        ...destroyed,
+        text: scoreText,
+        displayText: scoreText,
+        destroying: false,
+      });
+    } catch (error) {
+      console.warn("Completion feedback failed", error);
+    }
 
-    if (this.destroyedThisLevel < this.levelConfig.quota) return;
+    if (this.resolvedThisLevel < this.levelConfig.quota) return;
     if (this.status === "playing") {
       this.completeLevel();
       return;
     }
     // Defer the level banner until the player resumes; scoring still settles.
     this.levelCompletePending = true;
-  }
-
-  /** Settles in-flight shots before the renderer is replaced. */
-  private resolvePendingShots(): void {
-    for (const shot of Array.from(this.pendingShots.values())) this.finalizeShot(shot);
-  }
-
-  private freezeLocalTarget(id: string): boolean {
-    const index = this.targets.findIndex((target) => target.id === id);
-    if (index < 0 || this.targets[index].destroying) return false;
-    this.targets[index] = { ...this.targets[index], destroying: true };
-    return true;
-  }
-
-  private applyLocalLetterShot(shot: TargetData): TargetData | null {
-    const index = this.targets.findIndex((target) => target.id === shot.id);
-    if (index < 0) return null;
-    const updated: TargetData = {
-      ...this.targets[index],
-      text: shot.displayText ?? this.targets[index].text,
-      displayText: shot.displayText,
-      remainingGraphemes: shot.remainingGraphemes,
-      matchedGraphemes: 0,
-      destroying: false,
-    };
-    this.targets[index] = updated;
-    return updated;
   }
 
   updateSettings(settings: GameSettings): void {
@@ -610,7 +505,13 @@ export class GameEngine implements GameEngineApi {
   }
 
   getTargets(): TargetData[] {
-    return this.targets.map((target) => ({ ...target }));
+    const current = this.targetManager?.getTargets() ?? this.targets;
+    const progress = graphemeLength(this.prefix);
+    return current.map(t => ({
+      ...t,
+      displayText: this.suffixes.get(t.id) ?? t.text,
+      matchedGraphemes: this.candidates.has(t.id) ? progress : 0,
+    }));
   }
 
   getStatus(): GameStatus {
@@ -649,12 +550,14 @@ export class GameEngine implements GameEngineApi {
   }
 
   private resetSession(): void {
+    this.recentHits.length = 0;
     this.stats = { ...INITIAL_STATS };
     this.targets = [];
-    this.pendingShots.clear();
-    this.destroyedThisLevel = 0;
+    this.resolvedThisLevel = 0;
     this.levelCompletePending = false;
-    this.lastTypedGraphemes = [];
+    this.prefix = "";
+    this.candidates.clear();
+    this.suffixes.clear();
     this.elapsedBeforePause = 0;
     this.startedAt = null;
     this.levelConfig = getLevelConfig(this.config.mode, 1);
@@ -666,13 +569,13 @@ export class GameEngine implements GameEngineApi {
 
   private handleLifeLoss(target: TargetData): void {
     if (this.status !== "playing") return;
-    if (this.pendingShots.has(target.id)) return;
 
     this.targets = this.targets.filter((item) => item.id !== target.id);
     const lives = Math.max(0, this.stats.lives - 1);
     this.stats = { ...this.stats, lives, combo: 0 };
-    this.lastTypedGraphemes = [];
-
+    this.suffixes.delete(target.id);
+    if (this.candidates.delete(target.id) && !this.candidates.size) this.prefix = "";
+    this.stats.waveProgress = ++this.resolvedThisLevel;
     this.scene?.playLifeLost();
     this.config.callbacks.onLifeLost(lives);
     this.config.callbacks.onInputReset();
@@ -681,6 +584,7 @@ export class GameEngine implements GameEngineApi {
     this.emitTargets();
 
     if (lives === 0) this.gameOver(false);
+    else if (this.resolvedThisLevel >= this.levelConfig.quota) this.completeLevel();
   }
 
   private completeLevel(): void {
@@ -695,7 +599,6 @@ export class GameEngine implements GameEngineApi {
       combo: 0,
     };
 
-    this.pendingShots.clear();
     this.targetManager?.clear();
     this.targets = [];
     this.scene?.clearTargets(true);
@@ -712,7 +615,6 @@ export class GameEngine implements GameEngineApi {
 
     this.freezeClock();
     this.refreshDerivedStats();
-    this.pendingShots.clear();
     this.targetManager?.clear();
     this.targets = [];
     this.scene?.clearTargets(true);
@@ -740,7 +642,7 @@ export class GameEngine implements GameEngineApi {
 
   private getSpawnBudget(): number {
     if (this.status !== "playing" || this.levelCompletePending) return 0;
-    return Math.max(0, this.levelConfig.quota - this.destroyedThisLevel - this.targets.length);
+    return Math.max(0, this.levelConfig.quota - this.resolvedThisLevel - this.targets.length);
   }
 
   private getBounds(): TargetManagerBounds {
@@ -755,20 +657,6 @@ export class GameEngine implements GameEngineApi {
       topY: geometry.spawnY,
       gameOverY: geometry.gameOverY,
     };
-  }
-
-  private applyMatched(targetId: string, matched: number): void {
-    const manager = this.targetManager;
-    if (manager) {
-      manager.clearOtherMatches(targetId);
-      manager.setMatched(targetId, matched);
-      return;
-    }
-    this.targets = this.targets.map((target) => ({
-      ...target,
-      matchedGraphemes: target.id === targetId ? matched : 0,
-    }));
-    this.emitTargets();
   }
 
   private removeLocalTarget(id: string): TargetData | null {
@@ -799,12 +687,16 @@ export class GameEngine implements GameEngineApi {
 
   private refreshDerivedStats(): void {
     const elapsedMs = this.getElapsedMs();
-    const wpm = calculateWpm(this.stats.correctChars, elapsedMs);
+    while (this.recentHits.length && this.recentHits[0].at <= elapsedMs - 15000) {
+      this.recentHits.shift();
+    }
+    const recent = this.recentHits.reduce((sum, hit) => sum + hit.count, 0);
+    const wpm = calculateWpm(recent, Math.max(5000, Math.min(elapsedMs, 15000)));
     this.stats = {
       ...this.stats,
       elapsedMs,
       wpm,
-      bestWpm: Math.max(this.stats.bestWpm, wpm),
+      bestWpm: elapsedMs < 5000 ? 0 : Math.max(this.stats.bestWpm, wpm),
       accuracy: calculateAccuracy(this.stats.correctChars, this.stats.incorrectChars),
     };
   }
@@ -881,10 +773,4 @@ function canCreateWebGLFramebuffer(width: number, height: number): boolean {
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
   }
-}
-
-/** True when `prefix` equals the first `prefix.length` graphemes of `full`. */
-function isGraphemePrefix(prefix: readonly string[], full: readonly string[]): boolean {
-  if (prefix.length > full.length) return false;
-  return prefix.every((grapheme, index) => grapheme === full[index]);
 }

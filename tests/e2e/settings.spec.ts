@@ -22,20 +22,21 @@ test("settings are available on a dedicated page and persist", async ({ page }) 
   await expect(page.getByTestId("settings-speech")).toHaveAttribute("aria-checked", "false");
 });
 
-test("language and mode preferences are edited only on the settings page", async ({ page }) => {
+test("language persists without a mode picker", async ({ page }) => {
   await page.goto("/settings");
   await page.getByTestId("settings-panel").getByTestId("language-fa").first().click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await page.getByTestId("settings-panel").getByTestId("mode-letters").first().click();
+  await expect(page.getByTestId("mode-selector")).toHaveCount(0);
 
   await page.goto("/game");
   await expect(page.getByTestId("game-page")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByTestId("mode-letters")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("mode-selector")).toHaveCount(0);
   await expect(page.getByTestId("typing-input")).toHaveAttribute("lang", "fa-AF");
 });
 
 test("restart from settings returns to a running game", async ({ page }) => {
   await page.goto("/settings");
+  await page.getByTestId("language-en").first().click();
   await page.getByRole("button", { name: "Restart" }).click();
 
   await expect(page).toHaveURL(/\/game$/);

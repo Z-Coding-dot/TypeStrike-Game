@@ -5,15 +5,15 @@ import { clamp } from "@/lib/constants";
 import { getGameArenaGeometry, SHIP_SCALE } from "@/game/systems/GameGeometry";
 
 const COLORS = {
-  background: 0x050b14,
+  background: 0x090e16,
   surface: 0x0a1423,
-  primary: 0x22d3ee,
-  secondary: 0x3b82f6,
-  accent: 0x8b5cf6,
+  primary: 0x70eadf,
+  secondary: 0xff9765,
+  accent: 0xffcb89,
   text: "#F1F5F9",
 } as const;
 
-const STAR_COUNT = 64;
+const STAR_COUNT = 124;
 const MAX_EXPLOSION_PARTICLES = 10;
 
 export interface GameSceneCallbacks {
@@ -34,6 +34,7 @@ interface TargetVisual {
   label: Phaser.GameObjects.Text;
   text: string;
   language: LanguageCode;
+  matched: number;
 }
 
 interface ActiveProjectile {
@@ -159,7 +160,8 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    this.dyingTargets.add(target.id);
+    if (final) this.destroyVisual(target.id);
+    else this.dyingTargets.add(target.id);
     const geometry = getGameArenaGeometry(this.width, this.height);
     const originX = this.ship?.x ?? this.width / 2;
     const originY = (this.ship?.y ?? geometry.shipY) - 18 * SHIP_SCALE;
@@ -175,6 +177,7 @@ export class GameScene extends Phaser.Scene {
     projectile.setPosition(originX, originY);
 
     if (this.ship) {
+      this.ship.rotation = clamp(Math.atan2(destination.x - originX, Math.max(1, originY - destination.y)), -0.7, 0.7);
       const recoil = 3 * SHIP_SCALE;
       this.ship.y += recoil;
       this.tweens.add({
@@ -219,6 +222,7 @@ export class GameScene extends Phaser.Scene {
 
   playLifeLost(): void {
     if (!this.animationsEnabled || !this.shipGlow) return;
+    this.spawnExplosion(this.ship.x, this.ship.y);
     this.tweens.add({
       targets: this.shipGlow,
       alpha: 0.7,
@@ -250,7 +254,9 @@ export class GameScene extends Phaser.Scene {
       if (force || !this.dyingTargets.has(id)) this.destroyVisual(id);
     }
     if (force) {
-      for (const projectile of Array.from(this.projectiles)) this.removeProjectile(projectile);
+      if (this.ship) this.ship.rotation = 0;
+      for (const projectile of Array.from(this.projectiles)) this.tweens.killTweensOf(projectile);
+      this.finishProjectiles();
       this.dyingTargets.clear();
     }
   }
@@ -267,9 +273,11 @@ export class GameScene extends Phaser.Scene {
 
       visual.container.setPosition(target.x, target.y);
       const displayText = target.displayText ?? target.text;
-      if (visual.text !== displayText || visual.language !== this.language) {
+      const matched = target.matchedGraphemes ?? 0;
+      if (visual.text !== displayText || visual.language !== this.language || visual.matched !== matched) {
         visual.text = displayText;
         visual.language = this.language;
+        visual.matched = matched;
         this.styleLabel(visual, target);
       }
     }
@@ -294,6 +302,7 @@ export class GameScene extends Phaser.Scene {
       label,
       text: target.displayText ?? target.text,
       language: this.language,
+      matched: target.matchedGraphemes ?? 0,
     };
     this.styleLabel(visual, target);
     return visual;
@@ -302,20 +311,24 @@ export class GameScene extends Phaser.Scene {
   private styleLabel(visual: TargetVisual, target: TargetData): void {
     const isPersian = visual.language === "fa-AF";
     const isLongSentence = target.kind === "sentence" && visual.text.length > 44;
-    const fontSize = target.kind === "letter" ? 28 : target.kind === "word" ? 20 : isLongSentence ? 13 : 16;
-    const scaledSize = Math.max(11, Math.round(fontSize * clamp(this.width / 900, 0.72, 1.1)));
+    const fontSize = target.kind === "letter" ? 22 : target.kind === "word" ? 17 : isLongSentence ? 13 : 15;
+    const scaledSize = Math.max(isPersian ? 15 : 14, Math.round(fontSize * clamp(this.width / 900, 0.72, 1.1)));
 
-    visual.label.setText(visual.text);
+    visual.label.setText(visual.text.replace(/^ /, "␣"));
     visual.label.setFontFamily(
       isPersian ? '"Vazirmatn", "Inter", sans-serif' : '"Inter", system-ui, sans-serif',
     );
     visual.label.setFontSize(scaledSize);
-    // Targets are deliberately uniform: no preselected or partially typed text.
-    visual.label.setColor(COLORS.text);
+    // Once the player starts typing a word or sentence, keep that target lit so
+    // it stays obvious which text every incoming projectile belongs to.
+    const active = visual.matched > 0 || target.destroying === true;
+    visual.label.setColor(active ? "#22D3EE" : COLORS.text);
+    visual.label.setFontStyle(active ? "bold" : "normal");
     // RTL is a rendering property only: never reverse the string or graphemes.
     visual.label.setRTL(isPersian);
-    visual.label.setWordWrapWidth(Math.max(140, this.width * (isLongSentence ? 0.62 : 0.5)), true);
+    visual.label.setWordWrapWidth(Math.max(140, this.width * 0.86), true);
     visual.label.setOrigin(0.5);
+
   }
 
   private spawnExplosion(x: number, y: number): void {
@@ -354,7 +367,7 @@ export class GameScene extends Phaser.Scene {
       const x = Math.random() * this.width;
       const y = Math.random() * this.height;
       const radius = index % 11 === 0 ? 1.4 : 1;
-      const star = this.add.circle(x, y, radius, index % 9 === 0 ? COLORS.accent : COLORS.primary, 0.1 + Math.random() * 0.14);
+      const star = this.add.circle(x, y, radius, index % 9 === 0 ? COLORS.accent : COLORS.primary, 0.14 + Math.random() * 0.32);
       this.stars.push(star);
 
       if (this.animationsEnabled && index % 5 === 0) {
@@ -376,22 +389,18 @@ export class GameScene extends Phaser.Scene {
     this.shipGlow = this.add.circle(0, 14, 16, COLORS.primary, 0.2);
 
     const hull = this.add.graphics();
-    hull.fillStyle(COLORS.surface, 1);
-    hull.lineStyle(2, COLORS.primary, 0.9);
-    hull.beginPath();
-    hull.moveTo(0, -26);
-    hull.lineTo(20, 16);
-    hull.lineTo(0, 7);
-    hull.lineTo(-20, 16);
-    hull.closePath();
-    hull.fillPath();
-    hull.strokePath();
-
-    hull.fillStyle(COLORS.secondary, 0.9);
-    hull.fillRect(-3.5, -7, 7, 20);
-    hull.fillStyle(COLORS.accent, 0.75);
-    hull.fillCircle(0, -12, 3.5);
-
+    // Match the swept wings and twin engines in the launch illustration.
+    for (const side of [-1, 1]) {
+      hull.fillStyle(0x566a7e).fillTriangle(0, -36, side * 37, 19, 0, 10);
+      hull.fillStyle(0xf8ede0).fillTriangle(side * 11, -7, side * 37, 19, side * 12, 12);
+      hull.fillStyle(COLORS.secondary).fillTriangle(side * 25, 7, side * 37, 19, side * 24, 15);
+      hull.fillStyle(COLORS.primary).fillTriangle(side * 16, 18, side * 22, 18, side * 19, 28);
+    }
+    hull.fillStyle(0xf8ede0).fillTriangle(0, -36, -11, 7, 11, 7);
+    hull.fillStyle(COLORS.secondary).fillTriangle(0, -36, -4, -21, 4, -21);
+    hull.fillStyle(0x122333).fillTriangle(0, -20, -9, 6, 9, 6);
+    hull.fillStyle(COLORS.primary).fillTriangle(0, -13, -4, -2, 4, -2);
+    hull.fillRect(-6, 11, 12, 3);
     this.ship = this.add.container(geometry.width / 2, geometry.shipY, [this.shipGlow, hull]);
     this.ship.setScale(SHIP_SCALE);
     this.startIdleTween();

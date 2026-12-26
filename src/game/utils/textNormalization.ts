@@ -60,44 +60,30 @@ export function graphemeLength(text: string): number {
   return toGraphemes(text).length;
 }
 
-function normalizeCommon(input: string, language: LanguageCode, kafReplacement: string): string {
+export function normalizeText(input: string, language: LanguageCode): string {
+  return normalizeForTyping(input, language).replace(ORDINARY_WHITESPACE, " ").trim();
+}
+
+export const normalizeForComparison = normalizeText;
+
+/**
+ * Typing normalization keeps spaces. `normalizeForComparison` deliberately
+ * trims whole values for dataset checks, but a sentence is typed one grapheme
+ * at a time: its spaces are real shots and must not disappear.
+ */
+export function normalizeForTyping(input: string, language: LanguageCode): string {
   if (!input) return "";
 
   let value = input.normalize("NFC");
-
   if (language === "fa-AF") {
-    value = value.replace(ARABIC_YEH, "\u06CC").replace(ARABIC_KAF, kafReplacement);
+    value = value.replace(ARABIC_YEH, "\u06CC").replace(ARABIC_KAF, "\u06A9");
   } else {
     value = value.toLocaleLowerCase("en-US");
   }
-
-  return value.replace(ORDINARY_WHITESPACE, " ").trim();
+  return value.replace(/\uFEFF/g, "").replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x6f0));
 }
 
-/**
- * Normalizes input or target text.
- * - NFC canonical composition
- * - Persian yeh/kaf equivalences (Persian content only)
- * - case folding for English only
- * - trimmed/collapsed ordinary whitespace; ZWNJ and punctuation preserved
- *
- * The kaf mapping follows the engine contract (U+0643 -> U+06AF).
- */
-export function normalizeText(input: string, language: LanguageCode): string {
-  return normalizeCommon(input, language, "\u06AF");
-}
-
-/**
- * Comparison-only normalization. It uses the linguistically correct Persian
- * kaf (U+06A9) so Arabic kaf matches Persian content without conflating
- * Persian ک with Persian گ (U+06AF). Public `normalizeText` still follows the
- * contract codepoint exactly.
- */
-export function normalizeForComparison(input: string, language: LanguageCode): string {
-  return normalizeCommon(input, language, "\u06A9");
-}
-
-/** Comparison-normalized grapheme clusters, used for prefix highlighting. */
+/** Grapheme clusters used for typing progress and prefix highlighting. */
 export function normalizedGraphemes(text: string, language: LanguageCode): string[] {
-  return toGraphemes(normalizeForComparison(text, language));
+  return toGraphemes(normalizeForTyping(text, language));
 }

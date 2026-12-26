@@ -30,7 +30,7 @@ const UNSUPPORTED_REASON = "speech synthesis is not supported in this browser";
 const DISABLED_REASON = "speech is disabled";
 const PLAYBACK_ERROR_REASON = "speech playback failed";
 
-const PERSIAN_LOCALES = ["prs-af", "fa-af", "fa-ir", "fa"] as const;
+const PERSIAN_LOCALES = ["prs-af", "fa-af", "prs", "fa-ir", "fa"] as const;
 const ENGLISH_LOCALES = ["en-us", "en-gb", "en"] as const;
 
 function normalizeLocale(lang: string): string {
@@ -208,11 +208,7 @@ export class SpeechSystem {
   cancel(): void {
     if (this.destroyed) return;
     this.clearCurrentUtterance();
-    try {
-      this.synthesis?.cancel();
-    } catch {
-      // Ignore provider failures.
-    }
+    this.cancelSynthesis();
     this.playbackError = null;
     this.publishStatus();
   }
@@ -222,11 +218,7 @@ export class SpeechSystem {
     this.enabled = enabled;
     if (!enabled) {
       this.clearCurrentUtterance();
-      try {
-        this.synthesis?.cancel();
-      } catch {
-        // Ignore provider failures.
-      }
+      this.cancelSynthesis();
     }
     this.publishStatus();
   }
@@ -262,11 +254,7 @@ export class SpeechSystem {
   destroy(): void {
     if (this.destroyed) return;
     this.clearCurrentUtterance();
-    try {
-      this.synthesis?.cancel();
-    } catch {
-      // Ignore provider failures.
-    }
+    this.cancelSynthesis();
     this.detachVoicesListener();
     this.listeners.clear();
     this.voices = [];
@@ -280,6 +268,30 @@ export class SpeechSystem {
     this.currentUtterance.onerror = null;
     this.currentUtterance = null;
     this.activeVoiceName = null;
+  }
+
+  /**
+   * Some browsers keep an utterance alive after a single `cancel()`, especially
+   * when the tab is closing. Pausing before the final cancel flushes the queue
+   * without letting another utterance slip through.
+   */
+  private cancelSynthesis(): void {
+    const synthesis = this.synthesis;
+    if (!synthesis) return;
+
+    try {
+      synthesis.cancel();
+    } catch {
+      // A broken provider must never interrupt gameplay or navigation.
+    }
+
+    try {
+      synthesis.pause();
+      synthesis.resume();
+      synthesis.cancel();
+    } catch {
+      // Older providers may not implement pause/resume; first cancel still ran.
+    }
   }
 
   private computeReason(): string | null {

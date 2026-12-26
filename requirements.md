@@ -1,1299 +1,2283 @@
-# TYPESTRIKE — V1.0 PRODUCT & ENGINEERING REQUIREMENTS
+# TYPESTRIKE
+## V2.0 — Complete Product Redesign, Gameplay Reconstruction & Engineering Requirements
 
-## 1. PROJECT OVERVIEW
-
-**Project Name:** TypeStrike  
-**Product Type:** Bilingual arcade typing game  
-**Release:** V1.0  
-**Platform:** Responsive web application (desktop, tablet, and mobile)  
-**Languages:** English and Persian  
-**Authentication:** None for public players  
-**Primary Goal:** Build an enjoyable, visually impressive typing game that improves users' typing speed and accuracy through arcade-style gameplay.
-
-### Core Concept
-
-TypeStrike is a futuristic 2D arcade typing game.
-
-The player controls a spaceship equipped with a futuristic energy cannon. Words, letters, and sentences appear as moving targets and approach the player's spaceship.
-
-The player must type the displayed content correctly. Once a target is completed correctly, the spaceship fires a visual energy projectile toward it, destroys it with an animation, and reads the completed text aloud.
-
-The game becomes progressively harder as the player advances through levels.
-
-The application must support English and Persian from the beginning.
+**Project:** TypeStrike  
+**Product:** Bilingual arcade typing game  
+**Platform:** Responsive web application  
+**Primary language:** Dari — دری (Afghanistan)  
+**Secondary language:** English  
+**Release objective:** Production-ready application  
+**Development scope:** Full-stack audit, redesign, refactoring, reconstruction and optimization.
 
 ---
 
-# 2. MANDATORY UI/UX DESIGN SKILL
+# 01. PRIMARY DEVELOPMENT DIRECTIVE
 
-## UI UX Pro Max — REQUIRED
+You are acting as a senior game developer, software architect, UI/UX designer, frontend engineer, backend engineer and quality assurance engineer.
+
+TypeStrike is an existing project that is partially implemented but currently suffers from:
+
+- Generic AI-generated visual design.
+- Weak visual identity.
+- Poor UI/UX quality.
+- Unreliable typing mechanics.
+- Incomplete word and sentence gameplay.
+- Gameplay freezing or unexpectedly stopping.
+- Insufficient gameplay polish.
+- Potential architectural and state-management problems.
+- Inadequate Dari typing experience.
+
+Your responsibility is not to make superficial improvements to the existing interface.
+
+Your responsibility is to transform TypeStrike into a complete, reliable, visually distinctive and professionally engineered arcade typing game.
+
+You are authorized to:
+
+- Redesign the entire frontend.
+- Refactor or replace the existing game engine.
+- Reconstruct gameplay systems.
+- Replace unsuitable components.
+- Reorganize the project architecture.
+- Refactor backend functionality.
+- Remove redundant dependencies.
+- Replace broken implementations.
+- Rewrite substantial portions of the codebase where justified.
+
+Do not preserve bad architecture merely because it already exists.
+
+However, do not unnecessarily rewrite stable, tested functionality. Every major architectural replacement must have a technical justification.
+
+Prioritize:
+
+1. Gameplay correctness and stability.
+2. Dari and English typing correctness.
+3. User experience.
+4. Visual quality.
+5. Performance.
+6. Maintainability.
+7. Business infrastructure.
+
+Do not stop after redesigning the landing page.
+
+The entire application must work.
+
+---
+
+# 02. MANDATORY REFERENCES AND DESIGN RESOURCES
+
+## 2.1 Glisse — Liquid Glass
 
 Repository:
+
+https://github.com/Z-Coding-dot/glisse
+
+Documentation:
+
+https://glisse.kelvinzhang.ca/
+
+Study the repository, component documentation, examples and included agent skill.
+
+The library can be installed using:
+
+```bash
+npm install glisse
+```
+
+The upstream agent skill installation documented by the project is:
+
+```bash
+npx skills add 0kzh/glisse
+```
+
+Inspect existing dependencies and installed skills before installation.
+
+Use Glisse components where technically appropriate.
+
+Required design inspiration:
+
+- Apple-inspired Liquid Glass.
+- Translucent floating controls.
+- Adaptive surface materials.
+- Refined borders and highlights.
+- Natural depth.
+- Responsive tactile interactions.
+- Smooth control transitions.
+- Premium native-application aesthetics.
+
+Suitable applications:
+
+- Navigation.
+- Settings panels.
+- Pause menus.
+- Floating toolbars.
+- Language selectors.
+- Mode selectors.
+- Dialogs.
+- Switches.
+- Sound controls.
+- Selected HUD elements.
+
+Do not apply expensive blur, refraction or transparency effects to every moving target.
+
+Gameplay text must remain highly readable.
+
+Provide lightweight visual fallbacks for unsupported browsers and low-performance devices.
+
+## 2.2 Awesome DESIGN.md
+
+Repository:
+
+https://github.com/VoltAgent/awesome-design-md
+
+Study relevant design systems before implementing any redesigned interface.
+
+Recommended references:
+
+- Linear: precision, minimalism and hierarchy.
+- Raycast: premium controls and keyboard-first interaction.
+- Apple-inspired design: materials and interaction quality.
+- ElevenLabs: cinematic dark presentation.
+- Vercel: typography, restraint and consistency.
+
+Do not combine unrelated design systems randomly.
+
+Extract appropriate principles and create a unique TypeStrike design system.
+
+Create a root-level:
+
+```text
+DESIGN.md
+```
+
+This document must become the authoritative visual specification for the entire project.
+
+It must define:
+
+- Brand identity.
+- Color palette.
+- Typography.
+- Layout.
+- Spacing.
+- Surface materials.
+- Border treatments.
+- Shadows.
+- Iconography.
+- Component variants.
+- Motion.
+- Responsive behavior.
+- Accessibility.
+- RTL behavior.
+- Gameplay visual language.
+- Explicit design anti-patterns.
+
+## 2.3 UI UX Pro Max
+
+Repository:
+
 https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 
-The development agent MUST use the UI UX Pro Max skill for all visual design and UI/UX implementation.
+Use the existing skill if available.
 
-Do not ignore this requirement or replace the skill with generic design decisions.
-
-### Installation
-
-If the skill is not already installed and available to the agent, use:
+Otherwise, follow its documented installation procedure:
 
 ```bash
 npx skills add https://github.com/nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max
 ```
 
-Do not reinstall an already available skill.
+Read the actual skill instructions.
 
-### Required workflow
+Use its design research, design-system generation and accessibility validation workflows.
 
-Before implementing the interface:
+Do not claim to have used the skill without actually executing its applicable workflow.
 
-1. Read and follow the skill's SKILL.md instructions.
-2. Inspect the project's existing structure and dependencies.
-3. Generate a complete design system using the skill's design-system workflow.
-4. Search the skill's design references for:
-   - Futuristic arcade game interfaces.
-   - Dark minimal interfaces.
-   - Neon color systems.
-   - Gaming dashboard patterns.
-   - Typography suitable for English and Persian.
-   - Full RTL compatibility.
-   - Responsive web layouts.
-   - Animation and interaction patterns.
-5. Use the skill's Next.js and React implementation guidelines.
-6. Apply the generated design system consistently to all components.
-7. Validate the finished interface against the skill's UX and accessibility checklist.
+## 2.4 ZType
 
-Example design-system workflow:
+Reference:
 
-```bash
-python3 <SKILL_ROOT>/scripts/search.py \
-  "arcade typing game futuristic minimal dark neon" \
-  --design-system \
-  --persist \
-  -p "TypeStrike" \
-  --output-dir "."
-```
+https://zty.pe/
 
-Resolve `<SKILL_ROOT>` from the actual installed skill location. Do not invent its filesystem path.
+Study its actual playable experience.
 
-If Python is unavailable, request installation rather than silently installing software.
+Analyze:
 
-### Design direction
+- Typing responsiveness.
+- Target acquisition.
+- Character-by-character feedback.
+- Enemy movement.
+- Projectile behavior.
+- Target destruction.
+- Wave progression.
+- Gameplay pacing.
+- Visual clarity.
+- Minimal interface.
+- Restart experience.
+- Continuous player engagement.
 
-Use a minimal futuristic arcade aesthetic.
+Use ZType as a gameplay benchmark, not as a product to clone.
 
-Visual characteristics:
+Do not copy proprietary assets, branding, music or source code without appropriate permission.
 
-- Deep dark backgrounds.
-- Subtle neon cyan and electric blue.
-- Controlled purple accents.
-- Clean typography.
-- Subtle glowing borders.
-- Sophisticated shadows.
-- Smooth transitions.
-- Minimal visual clutter.
-- Clear visual hierarchy.
-- Professional gaming interface.
-
-Avoid:
-
-- Excessive gradients.
-- Excessive glassmorphism.
-- Unnecessary decorations.
-- Random colors.
-- Oversized headings.
-- Generic template-looking interfaces.
-- Excessive animations that reduce performance.
-- Emoji used as interface icons.
-
-Use Lucide icons or consistent SVG icons.
+TypeStrike must have its own identity.
 
 ---
 
-# 3. TECHNOLOGY STACK
+# 03. EXISTING PROJECT AUDIT
 
-Use the following stack unless a genuine technical incompatibility requires an alternative.
+Before modifying the application, inspect the entire repository.
 
-| Technology | Responsibility |
-|---|---|
-| Next.js (App Router) | Application framework |
-| React | UI components |
-| TypeScript | Type safety |
-| Tailwind CSS | Styling |
-| Phaser 3 | 2D game engine |
-| Zustand | Game state management |
-| Framer Motion | UI animations |
-| Web Speech API | Text-to-speech |
-| LocalStorage | Local player statistics and preferences |
-| Vitest | Unit testing |
-| Playwright | Browser testing |
+Review:
 
-Use stable, compatible package versions.
+- Folder structure.
+- Dependencies and lockfiles.
+- Existing components.
+- Game engine.
+- Game loop.
+- State management.
+- Input event handling.
+- Target generation.
+- Target matching.
+- Unicode normalization.
+- Sentence validation.
+- Collision detection.
+- Level progression.
+- Timers.
+- Animation lifecycle.
+- Audio and speech.
+- Responsive behavior.
+- Backend and authentication.
+- Existing tests.
+- Build configuration.
 
-Do not install unnecessary libraries.
+Reproduce the reported gameplay failures.
 
-### Architecture principles
+Investigate possible causes, including:
 
-- Reusable components.
-- Separation of concerns.
-- Modular game logic.
-- Strong TypeScript typing.
-- Maintainable folder structure.
-- Reusable design tokens.
-- Clean code.
-- No unnecessary duplication.
-- No giant components.
-- No unnecessary global state.
-- No business logic inside presentation components.
+- Stale React closures.
+- Duplicate event listeners.
+- Duplicate game instances.
+- React Strict Mode lifecycle problems.
+- Incorrect timer cleanup.
+- Invalid target states.
+- Input focus loss.
+- Incorrect input resets.
+- Unicode mismatches.
+- Broken composition handling.
+- Race conditions.
+- Animation-dependent state transitions.
+- Empty target queues.
+- Unhandled exceptions.
+- Incorrect pause/resume behavior.
+- Memory leaks.
 
-Use Phaser for the game scene and React for menus, settings, controls, and the typing interface.
+These are investigation areas, not assumed root causes.
 
-The typing input must remain a real HTML input element rather than relying exclusively on Phaser keyboard events.
-
----
-
-# 4. PROJECT STRUCTURE
-
-Use a clean, scalable folder structure similar to:
+Create:
 
 ```text
-typestrike/
-│
-├── public/
-│   ├── fonts/
-│   │   ├── vazirmatn/
-│   │   └── inter/
-│   ├── images/
-│   │   ├── backgrounds/
-│   │   └── spaceship/
-│   ├── sounds/
-│   │   ├── effects/
-│   │   └── interface/
-│   └── icons/
-│
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx
-│   │   ├── page.tsx
-│   │   ├── globals.css
-│   │   ├── game/
-│   │   │   └── page.tsx
-│   │   ├── about/
-│   │   │   └── page.tsx
-│   │   └── admin/
-│   │       └── page.tsx
-│   │
-│   ├── components/
-│   │   ├── layout/
-│   │   │   ├── Header.tsx
-│   │   │   ├── Footer.tsx
-│   │   │   └── AdSlot.tsx
-│   │   │
-│   │   ├── game/
-│   │   │   ├── GameBoard.tsx
-│   │   │   ├── GameCanvas.tsx
-│   │   │   ├── Spaceship.tsx
-│   │   │   ├── Target.tsx
-│   │   │   ├── TypingInput.tsx
-│   │   │   ├── GameHUD.tsx
-│   │   │   ├── GameMenu.tsx
-│   │   │   ├── GameOver.tsx
-│   │   │   ├── LevelComplete.tsx
-│   │   │   └── GameResults.tsx
-│   │   │
-│   │   ├── settings/
-│   │   │   ├── LanguageSelector.tsx
-│   │   │   ├── ModeSelector.tsx
-│   │   │   └── SettingsPanel.tsx
-│   │   │
-│   │   ├── dashboard/
-│   │   │   ├── AdminLayout.tsx
-│   │   │   ├── MetricCard.tsx
-│   │   │   └── AnalyticsChart.tsx
-│   │   │
-│   │   └── ui/
-│   │       ├── Button.tsx
-│   │       ├── Card.tsx
-│   │       ├── Modal.tsx
-│   │       ├── ProgressBar.tsx
-│   │       └── IconButton.tsx
-│   │
-│   ├── game/
-│   │   ├── engine/
-│   │   │   ├── GameEngine.ts
-│   │   │   ├── GameScene.ts
-│   │   │   └── TargetManager.ts
-│   │   │
-│   │   ├── systems/
-│   │   │   ├── CollisionSystem.ts
-│   │   │   ├── ScoringSystem.ts
-│   │   │   ├── LevelSystem.ts
-│   │   │   ├── DifficultySystem.ts
-│   │   │   └── SpeechSystem.ts
-│   │   │
-│   │   └── utils/
-│   │       ├── textNormalization.ts
-│   │       ├── wordValidation.ts
-│   │       └── gameCalculations.ts
-│   │
-│   ├── data/
-│   │   ├── en/
-│   │   │   ├── letters.json
-│   │   │   ├── words.json
-│   │   │   └── sentences.json
-│   │   └── fa-AF/
-│   │       ├── letters.json
-│   │       ├── words.json
-│   │       └── sentences.json
-│   │
-│   ├── hooks/
-│   │   ├── useGame.ts
-│   │   ├── useLanguage.ts
-│   │   ├── useSpeech.ts
-│   │   └── useLocalStats.ts
-│   │
-│   ├── stores/
-│   │   ├── gameStore.ts
-│   │   └── settingsStore.ts
-│   │
-│   ├── lib/
-│   │   ├── analytics.ts
-│   │   ├── storage.ts
-│   │   └── constants.ts
-│   │
-│   ├── types/
-│   │   ├── game.ts
-│   │   ├── language.ts
-│   │   └── analytics.ts
-│   │
-│   └── styles/
-│       └── design-tokens.css
-│
-├── tests/
-│   ├── unit/
-│   └── e2e/
-│
-├── design-system/
-│
-├── .env.example
-├── .gitignore
-├── next.config.ts
-├── package.json
-├── tsconfig.json
-├── requirements.md
-└── README.md
+docs/AUDIT.md
 ```
 
-Adjust the structure if necessary, but maintain clear separation between game engine, UI, data, and business logic.
+Document:
+
+- Confirmed bugs.
+- Root causes.
+- Reproduction steps.
+- Architectural weaknesses.
+- Components that can be retained.
+- Components that require replacement.
+- Proposed technical changes.
+
+Preserve existing user data and working features where possible.
+
+Never destructively remove unrelated project files.
 
 ---
 
-# 5. APPLICATION PAGES
+# 04. PRODUCT VISION
 
-## 5.1 Home Page
+TypeStrike is a fast, satisfying, bilingual space-combat typing game.
 
-Create a beautiful and functional landing page.
+The player defends a spaceship against approaching targets by typing letters, words and complete sentences.
+
+Every correctly typed character should feel like a meaningful gameplay action.
+
+The experience must combine:
+
+- Arcade combat.
+- Typing education.
+- Skill progression.
+- Immediate visual feedback.
+- Responsive controls.
+- Natural Dari language content.
+- Professional presentation.
+
+The player must be able to open the website and begin playing without registration, unnecessary onboarding or account creation.
+
+The game must not feel like a conventional typing test placed inside a decorative space-themed container.
+
+---
+
+# 05. VISUAL IDENTITY
+
+## 5.1 Design concept
+
+Design direction:
+
+**Cinematic Minimalism × Liquid Glass × Precision Arcade**
+
+The application should feel:
+
+- Refined.
+- Immersive.
+- Fast.
+- Modern.
+- Technically sophisticated.
+- Visually restrained.
+- Purpose-built for gaming.
+
+Avoid generic cyberpunk styling.
+
+Avoid turning the game into a SaaS dashboard.
+
+## 5.2 Proposed color system
+
+Use these as initial design tokens, subject to contrast and visual validation:
+
+| Token | Value | Purpose |
+|---|---|---|
+| Background | #080A10 | Application background |
+| Surface | #11151E | Elevated surfaces |
+| Surface elevated | #191F2B | Panels |
+| Primary text | #F1F5F9 | Main content |
+| Secondary text | #9CA8BA | Supporting content |
+| Primary accent | #66D9EF | Energy and interaction |
+| Secondary accent | #8B9CF6 | Limited secondary accents |
+| Success | #5DE2A5 | Correct typing |
+| Warning | #F4BC65 | Approaching danger |
+| Error | #FF647C | Errors and life loss |
+
+Use semantic design tokens rather than hardcoded colors throughout components.
+
+## 5.3 Typography
+
+English:
+
+- Inter or an equally suitable modern interface font.
+- Tabular numerals for scores and timers.
+- Optional monospace typography for limited numerical HUD elements.
+
+Dari:
+
+- Vazirmatn or another verified high-quality Persian-script font.
+- Natural letter shaping.
+- Comfortable line height.
+- No inappropriate letter spacing.
+- Excellent readability at small sizes.
+
+Self-host optimized fonts where licensing permits.
+
+## 5.4 Spacing and components
+
+Use a consistent spacing scale:
+
+```text
+4 / 8 / 12 / 16 / 24 / 32 / 48 / 64
+```
+
+Use purposeful corner radii.
+
+Not every component should be a pill.
+
+Not every section should be a card.
+
+Use consistent Lucide or custom SVG icons.
+
+Do not use emoji as interface icons.
+
+## 5.5 Prohibited design patterns
+
+Do not use:
+
+- Generic AI-generated landing page templates.
+- Excessive bento grids.
+- Repetitive card layouts.
+- Random purple-blue gradients.
+- Oversized marketing headlines.
+- Excessive neon outlines.
+- Glass effects on every component.
+- Decorative blobs.
+- Unnecessary floating elements.
+- Fake testimonials.
+- Fake player counts.
+- Fake statistics.
+- Unnecessary badges.
+- Excessive explanatory text.
+- Gratuitous animations.
+- Inconsistent icon sets.
+- Large empty areas that reduce gameplay space.
+
+Every visible element must serve a functional or deliberate artistic purpose.
+
+---
+
+# 06. APPLICATION EXPERIENCE
+
+## 6.1 Home page
+
+Create a compact, cinematic entry experience.
 
 Required elements:
 
-- TypeStrike logo and brand name.
-- Short description of the game.
-- Play Now button.
-- English/Persian language selector.
-- Three game mode previews.
-- How to Play section.
-- Game features.
-- Footer.
+- Distinctive TypeStrike logo and wordmark.
+- Minimal navigation.
+- English/Dari language selector.
+- Primary Play button.
+- Three game-mode options.
+- Interactive or animated gameplay preview.
+- Personal best statistics when available.
+- Brief gameplay instructions.
+- Settings access.
+- Minimal footer.
 
-The landing page should be visually attractive but should not distract users from starting the game.
+The gameplay preview should communicate what TypeStrike actually does.
 
-No registration or login requirement.
+Avoid unnecessary marketing sections.
 
-## 5.2 Game Page
+The player should be able to start a game within two interactions.
 
-This is the most important page.
+Remember the previously selected language and game mode.
 
-The game should be the central visual element.
+For first-time visitors, use Dari as the default language while keeping English immediately accessible.
 
-Required interface:
+## 6.2 Game setup
 
-- Top navigation.
-- Language selector.
-- Current level.
-- Current score.
-- Remaining lives.
-- Typing speed (WPM).
-- Accuracy percentage.
-- Game timer.
-- Main game scene.
-- Typing input.
-- Pause/resume controls.
-- Sound and speech settings.
-- Current mode indicator.
+Provide a compact setup interface containing:
 
-The gameplay area must have sufficient width and height.
+- Gameplay language.
+- Game mode.
+- Starting difficulty.
+- Sound preference.
+- Speech preference.
+- Start game action.
 
-Do not make the game scene too small.
+Recommended starting difficulties:
 
-## 5.3 Results Page / Results Modal
+- Beginner.
+- Standard.
+- Expert.
 
-After a game ends, show:
+Starting difficulty adjusts the initial pacing but does not disable progressive difficulty.
+
+Do not require setup before every game if preferences already exist.
+
+## 6.3 Game screen
+
+The game screen is the primary product experience.
+
+It must be designed around the playfield rather than around surrounding cards.
+
+Required layout:
+
+```text
+┌──────────────────────────────────────────┐
+│ TypeStrike   Mode   Language   Settings  │
+├──────────────────────────────────────────┤
+│ Score       Wave       Lives       Pause │
+│                                          │
+│           APPROACHING TARGETS            │
+│                                          │
+│              GAMEPLAY AREA               │
+│                                          │
+│                 SPACESHIP                │
+│                                          │
+├──────────────────────────────────────────┤
+│             Typing interface             │
+│ WPM        Accuracy        Combo         │
+└──────────────────────────────────────────┘
+```
+
+This is a structural reference, not a fixed visual template.
+
+The gameplay area must occupy the majority of the usable screen.
+
+Required HUD information:
+
+- Score.
+- Current wave.
+- Lives.
+- Wave progress.
+- WPM.
+- Accuracy.
+- Combo.
+- Elapsed active gameplay time.
+
+Keep secondary information visually subordinate.
+
+## 6.4 Pause menu
+
+Opening the pause menu must freeze gameplay correctly.
+
+Provide:
+
+- Resume.
+- Restart.
+- Settings.
+- Return home.
+
+Confirm destructive actions when an active session would be lost.
+
+The pause menu may use a refined Liquid Glass surface.
+
+## 6.5 Results screen
+
+Display:
 
 - Final score.
-- Highest level reached.
-- Total targets completed.
+- Highest wave.
+- Targets destroyed.
 - Correct characters.
 - Incorrect characters.
 - Accuracy.
 - Average WPM.
-- Best WPM.
-- Game duration.
-- Restart button.
-- Return to home button.
+- Peak WPM.
+- Active gameplay duration.
+- Personal best comparison.
+- Play again.
+- Change mode.
+- Return home.
 
-Keep results locally for future comparison.
+Use real session statistics.
 
----
-
-# 6. GAME MODES
-
-Implement three independent game modes.
-
-## MODE 1: LETTER STRIKE
-
-The player types individual letters appearing as targets.
-
-Requirements:
-
-- Display individual English or Persian characters.
-- Validate the entered character.
-- Destroy the target after a correct entry.
-- Increase score.
-- Increase difficulty with each level.
-- Support Persian/Persian characters.
-
-Do not assume that one visible character always equals one JavaScript string index. Use Unicode-aware grapheme handling.
-
-## MODE 2: WORD STRIKE
-
-The player types complete words.
-
-Requirements:
-
-- Generate words from the selected language dataset.
-- Show several moving word targets.
-- Allow the player to select a target by typing its complete word.
-- Validate the full word.
-- Fire an energy projectile after a successful match.
-- Destroy the target.
-- Award points.
-- Spawn new words.
-
-Do not force users to type an unrelated word that is not currently displayed.
-
-Implement an unambiguous target-selection system. When multiple targets are active, allow matching any active target by its complete text.
-
-## MODE 3: SENTENCE STRIKE
-
-The player types complete sentences.
-
-Requirements:
-
-- Display sentences as moving targets.
-- Validate complete sentences.
-- Support spaces and punctuation.
-- Preserve correct Persian RTL rendering.
-- Destroy completed sentences with an animation.
-- Award higher scores.
-- Gradually increase sentence complexity.
-
-Sentence mode must be comfortable to use on mobile screens.
+Never fabricate results.
 
 ---
 
-# 7. PROGRESSIVE LEVEL SYSTEM
+# 07. CORE GAMEPLAY LOOP
 
-The game must have an automatic level progression system.
+The game must operate continuously and predictably.
 
-There should be no fixed maximum level.
+Core sequence:
 
-Each completed level increases difficulty.
+```text
+Initialize session
+        ↓
+Start wave
+        ↓
+Spawn targets
+        ↓
+Move targets toward danger boundary
+        ↓
+Receive player input
+        ↓
+Acquire or update target lock
+        ↓
+Validate typed character
+        ↓
+Trigger combat feedback
+        ↓
+Complete target
+        ↓
+Award score and update statistics
+        ↓
+Continue spawning
+        ↓
+Complete wave
+        ↓
+Start next wave
+```
 
-### Level progression
+If a target reaches the danger boundary, deduct one life.
 
-Use configurable level parameters.
+If lives reach zero, end the session.
 
-Example initial balancing:
+Gameplay must never wait for:
 
-| Level | Word targets per level | Maximum simultaneous targets | Movement speed |
-|---|---:|---:|---|
-| 1 | 6 | 2 | Slow |
-| 2 | 8 | 2 | Slow |
-| 3 | 10 | 3 | Moderate |
-| 4 | 12 | 3 | Moderate |
-| 5 | 14 | 4 | Faster |
-| 6+ | Gradually increase | Gradually increase | Progressively harder |
+- Speech synthesis.
+- Audio playback.
+- Projectile animation.
+- Particle effects.
+- Analytics requests.
+- Network requests.
+- React UI transitions.
 
-These values are initial tuning parameters, not hard-coded limitations.
-
-### Difficulty progression
-
-As the level increases:
-
-1. Targets move faster.
-2. More targets appear.
-3. Words become longer.
-4. Less common vocabulary appears.
-5. Sentences become longer.
-6. Punctuation and more complex sentence structures are introduced.
-7. Spawn intervals become shorter.
-
-The difficulty system must be configurable.
-
-Avoid sudden, unfair difficulty jumps.
-
-### Level completion
-
-When the required number of targets has been destroyed:
-
-- Stop spawning new targets.
-- Complete or clear the remaining targets according to a consistent rule.
-- Show a level-completed animation.
-- Display the next level.
-- Allow the next level to start.
-- Increase difficulty.
-
-Apply level progression consistently across all three game modes.
-
-Use different target quotas for letter, word, and sentence modes.
+All nonessential side effects must be asynchronous and isolated from the core simulation.
 
 ---
 
-# 8. PLAYER, SPACESHIP AND GAME ENVIRONMENT
+# 08. GAME ENGINE ARCHITECTURE
 
-### Player
+Prefer retaining Phaser 3 if the existing implementation can be made reliable.
 
-The player controls a futuristic spaceship with a visual energy cannon.
+Use a custom Canvas-based engine only if the audit demonstrates a meaningful technical advantage.
 
-Visual requirements:
+Do not maintain two competing game engines.
 
-- 2D spaceship.
-- Neon blue/cyan energy details.
-- Subtle idle animation.
-- Energy charging effect.
-- Firing animation.
+The engine must have a single authoritative simulation state.
 
-### Environment
+React should manage application interfaces.
 
-Use a minimal dark neon environment.
+The game engine should manage:
 
-Requirements:
+- Simulation time.
+- Target movement.
+- Target lifecycle.
+- Spawning.
+- Collision.
+- Combat.
+- Wave progression.
+- Game rules.
 
-- Deep navy or near-black background.
-- Subtle stars or particles.
-- Soft environmental glow.
-- Neon target labels.
-- Clearly visible target movement paths.
-- Good text readability.
+Do not use React component state to update every moving object on every frame.
 
-Do not overcrowd the scene.
+Use a fixed simulation timestep or a properly controlled delta-time system.
 
-### Target movement
+Prevent:
 
-Targets should appear at the far side of the game scene and move toward the player's spaceship.
+- Duplicate animation loops.
+- Unbounded frame deltas.
+- Multiple simultaneous game instances.
+- Stale scene references.
+- Duplicate event subscriptions.
+- Uncontrolled timers.
 
-Requirements:
+Use deterministic, seedable random generation in automated tests.
 
-- Smooth movement.
-- Different movement speeds based on difficulty.
-- No unintended target overlap.
-- Clear visual distinction between active and completed targets.
-- Targets must remain readable.
-- Targets that reach the player's danger boundary must trigger a life loss.
-
-### Successful typing animation
-
-When a target is completed:
-
-1. Validate the text.
-2. Trigger the spaceship's firing animation.
-3. Display a moving neon energy projectile.
-4. Connect the projectile visually to the completed target.
-5. Trigger a particle explosion.
-6. Remove the target.
-7. Update score and combo.
-8. Read the completed text aloud.
-
-Animations must be smooth and must not block the typing experience.
+The engine must be testable independently from visual rendering.
 
 ---
 
-# 9. LIVES AND GAME OVER
+# 09. GAME STATE MACHINE
 
-Every new game begins with three lives.
+Implement explicit game states.
 
-Requirements:
+```text
+BOOT
+MENU
+READY
+COUNTDOWN
+PLAYING
+PAUSED
+WAVE_TRANSITION
+GAME_OVER
+RESULTS
+DESTROYED
+```
 
-- Display three clearly visible life indicators.
-- Lose one life whenever a target reaches the player's danger boundary.
-- Incorrect typing alone should not remove a life.
-- When lives reach zero, stop gameplay.
-- Stop target spawning.
-- Stop movement.
-- Display the Game Over screen.
-- Show the final results.
-- Allow replay.
+Define permitted transitions.
 
-The life system must be consistent across all game modes.
+Examples:
+
+```text
+READY → COUNTDOWN → PLAYING
+PLAYING → PAUSED → PLAYING
+PLAYING → WAVE_TRANSITION → PLAYING
+PLAYING → GAME_OVER → RESULTS
+RESULTS → READY
+```
+
+Reject invalid transitions.
+
+Pause must preserve:
+
+- Target positions.
+- Remaining lives.
+- Target lock.
+- Input progress.
+- Wave progress.
+- Simulation time.
+- Spawn schedule.
+
+Restart must reset all session-specific state.
+
+Navigating away must dispose of the engine and its resources.
+
+The application must not rely on refreshing the page to recover from ordinary game-state transitions.
 
 ---
 
-# 10. SCORING SYSTEM
+# 10. TARGET LIFECYCLE
 
-Create a centralized scoring system.
+Each target must have a unique identifier.
+
+Recommended model:
+
+```ts
+interface Target {
+  id: string;
+  displayText: string;
+  normalizedText: string;
+  graphemes: string[];
+  language: "en" | "fa-AF";
+  position: { x: number; y: number };
+  velocity: { x: number; y: number };
+  progress: number;
+  state: TargetState;
+  difficulty: number;
+  spawnedAt: number;
+}
+```
+
+Target states:
+
+```text
+SPAWNING
+ACTIVE
+LOCKED
+COMPLETED
+DESTROYING
+DESTROYED
+MISSED
+```
+
+Each target may be completed or missed only once.
+
+A completed target must immediately become non-collidable.
+
+A destruction animation must not delay score updates or target availability.
+
+Duplicate completion events must never award duplicate points.
+
+Remove expired targets and their associated rendering resources.
+
+---
+
+# 11. TYPING AND TARGET ACQUISITION SYSTEM
+
+This is a critical requirement.
+
+Replace any existing unreliable input or target-matching implementation.
+
+## 11.1 Character-by-character gameplay
+
+The game must respond immediately to correctly typed characters.
+
+Do not require the player to type an entire word and press Enter.
+
+Default behavior:
+
+- First valid input begins target acquisition.
+- Subsequent input advances target progress.
+- Correct characters trigger visual feedback.
+- Incorrect characters trigger subtle error feedback.
+- Completing the final required character destroys the target automatically.
+
+## 11.2 Multiple active targets
+
+The player must be able to acquire any visible active target.
+
+Example:
+
+```text
+space
+speed
+star
+```
+
+Typing `s` creates three valid candidates.
+
+Typing `sp` narrows the candidates to `space` and `speed`.
+
+Typing `spe` identifies `speed`.
+
+The system must support ambiguous prefixes without randomly locking the player onto an unintended target.
+
+Required algorithm:
+
+1. Maintain a normalized input prefix.
+2. Identify active targets matching that prefix.
+3. Highlight eligible candidates.
+4. Lock onto a target when the prefix becomes unambiguous.
+5. Continue validating against the locked target.
+6. Complete the target when all required graphemes are matched.
+7. Reset acquisition state.
+8. Immediately accept input for the next target.
+
+When multiple targets have identical complete text, resolve the match deterministically using danger proximity, then spawn order.
+
+Avoid spawning identical targets or strict prefix conflicts simultaneously where practical.
+
+If one complete target is also a prefix of another, use an explicit deterministic resolution policy. Prefer preventing these conflicts at spawn time.
+
+## 11.3 Incorrect input
+
+Incorrect input must:
+
+- Increment incorrect-character statistics.
+- Trigger brief error feedback.
+- Reset the relevant combo according to game rules.
+- Preserve valid typing progress.
+- Never award points.
+- Never freeze gameplay.
+- Never remove a life directly.
+
+An incorrect character should not permanently contaminate the accepted input prefix.
+
+The player must be able to continue typing the expected character.
+
+## 11.4 Backspace and cancellation
+
+Support:
+
+- Backspace to remove the most recently accepted grapheme.
+- Recalculation of candidate targets.
+- Explicit cancellation of the current target lock.
+- Recovery when the locked target is missed.
+
+Provide an accessible mobile equivalent for target cancellation.
+
+Backspace must not generate negative statistics.
+
+## 11.5 Input focus
+
+Use a real HTML input or textarea.
+
+Do not rely exclusively on Phaser keyboard events.
+
+The typing surface must:
+
+- Support physical keyboards.
+- Support mobile virtual keyboards.
+- Support Dari keyboard layouts.
+- Support Unicode input.
+- Remain accessible.
+- Preserve focus during normal gameplay.
+- Restore focus after appropriate menu interactions.
+
+Do not force focus while the user is interacting with settings or accessibility controls.
+
+Handle:
+
+- `beforeinput`.
+- `input`.
+- `compositionstart`.
+- `compositionupdate`.
+- `compositionend`.
+- Relevant keyboard events.
+
+Prevent duplicate processing between keyboard and input events.
+
+Disable unwanted autocorrect, capitalization and spelling assistance where browser support allows.
+
+Do not use deprecated key-code-based validation.
+
+Handle paste and bulk input explicitly. Disable pasted text from awarding competitive gameplay points, while preserving legitimate IME and accessibility input.
+
+## 11.6 Input latency
+
+Correct input should produce visible feedback by the next practical rendered frame.
+
+Target completion must not wait for network operations or animations.
+
+Rapid typing must not lose characters.
+
+---
+
+# 12. GAME MODES
+
+Implement three fully independent, tested gameplay modes.
+
+All three modes must support both Dari and English.
+
+## 12.1 Letter Strike
+
+Individual letters approach the player.
+
+Features:
+
+- Multiple active letter targets.
+- Immediate matching.
+- Immediate destruction.
+- Gradual introduction of more difficult characters.
+- Language-specific letter datasets.
+- Progressive spawn frequency.
+
+Test all required Dari letters.
+
+Do not treat JavaScript UTF-16 indices as visible characters.
+
+## 12.2 Word Strike
+
+Multiple moving words approach the player.
+
+Features:
+
+- Prefix-based target acquisition.
+- Character-by-character validation.
+- Live typing progress.
+- Automatic target completion.
+- Increasing word complexity.
+- Increasing movement speed.
+- Multiple simultaneous targets.
+
+The player must be able to destroy consecutive targets without pressing Enter or manually resetting the input.
+
+The game must not stop after the first word.
+
+## 12.3 Sentence Strike
+
+Sentence mode must have dedicated gameplay balancing.
+
+It must not simply reuse Word Strike with longer strings.
+
+Required behavior:
+
+- Full sentence validation.
+- Correct space handling.
+- Correct punctuation handling.
+- Natural Dari sentence rendering.
+- Continuous progress across multiple words.
+- No input reset at individual word boundaries.
+- Clear sentence progress.
+- Longer available completion time.
+- Responsive sentence presentation.
+
+Example English target:
+
+```text
+Practice makes progress.
+```
+
+Example Dari target:
+
+```text
+من هر روز کتاب می‌خوانم.
+```
+
+Typing the first word must not complete the sentence.
+
+Only completion of the entire required sentence should destroy the target.
+
+Display the active sentence in a dedicated readable targeting area when necessary, while maintaining its association with the moving enemy.
+
+On small screens, use one primary sentence target at a time.
+
+Increase sentence complexity gradually.
+
+Never create an unreadable battlefield filled with overlapping long sentences.
+
+---
+
+# 13. DARI-FIRST LANGUAGE SUPPORT
+
+Dari is a primary product requirement, not an optional translation.
+
+Use:
+
+```text
+Dari: fa-AF
+English: en
+```
+
+Use `prs-AF` when appropriate for compatible speech services.
+
+Player-facing language names:
+
+```text
+دری
+English
+```
+
+Do not label Dari as Farsi or Iranian Persian in the player-facing interface.
+
+## 13.1 Localization
+
+Localize:
+
+- Navigation.
+- Buttons.
+- Settings.
+- Instructions.
+- Error messages.
+- Game modes.
+- Results.
+- Accessibility labels.
+- Empty states.
+- Speech notifications.
+
+Use centralized translation dictionaries.
+
+Do not scatter hardcoded translated strings throughout components.
+
+Example mode labels:
+
+- حروف
+- واژه‌ها
+- جمله‌ها
+
+Use natural Afghan Dari terminology.
+
+Have the content reviewed by a competent Dari speaker before claiming linguistic validation.
+
+## 13.2 RTL
+
+When Dari is selected:
+
+```html
+<html lang="fa-AF" dir="rtl">
+```
+
+English uses LTR.
+
+Support mixed-direction content with proper directional isolation.
+
+Use CSS logical properties.
+
+Do not reverse strings manually.
+
+Do not mirror the entire game canvas.
+
+Gameplay coordinates and physical movement should remain independent of interface direction.
+
+## 13.3 Unicode normalization
+
+Create one authoritative text-normalization module.
+
+Requirements:
+
+- Unicode NFC normalization.
+- Arabic kaf and Persian kaf compatibility.
+- Arabic yeh and Persian yeh compatibility.
+- Controlled whitespace normalization.
+- Explicit punctuation policy.
+- Explicit ZWNJ policy.
+- Grapheme-aware segmentation.
+
+Use `Intl.Segmenter` where supported and a tested fallback where necessary.
+
+Preserve the original display text separately from normalized matching text.
+
+Do not aggressively remove characters in ways that change meaning.
+
+Test:
+
+```text
+ک / ك
+ی / ي
+می‌روم
+می روم
+آ
+ء
+ؤ
+ئ
+```
+
+Allow approved ZWNJ variants where linguistically appropriate, but do not globally treat every space, ZWNJ and missing separator as interchangeable.
+
+Support Dari punctuation:
+
+```text
+، ؛ ؟ .
+```
+
+Support Persian and Latin numerals according to the documented matching policy.
+
+## 13.4 Text rendering
+
+Dari text must render with correct contextual shaping.
+
+Do not split every Dari letter into an isolated visual span if doing so breaks joining behavior.
+
+Use shaping-preserving highlighting techniques.
+
+If Phaser text rendering cannot reliably satisfy the requirements, implement synchronized HTML target labels or another verified rendering approach.
+
+Test real rendering, not merely string equality.
+
+---
+
+# 14. LANGUAGE DATASETS
+
+Use local, validated datasets.
+
+Core gameplay must not depend on an external API or AI-generated content at runtime.
+
+Minimum release datasets per language:
+
+- Complete supported letter inventory.
+- 500 unique words.
+- 150 unique sentences.
+
+Organize content into difficulty categories:
+
+```text
+beginner
+intermediate
+advanced
+expert
+```
+
+Dari datasets must include natural Afghan vocabulary.
+
+Examples:
+
+```text
+کتاب
+مکتب
+شاگرد
+استاد
+دانشگاه
+پوهنتون
+موتر
+شفاخانه
+دوستی
+آموزش
+```
+
+Example sentences:
+
+```text
+امروز هوا بسیار خوب است.
+شاگردان به مکتب می‌روند.
+من هر روز کتاب می‌خوانم.
+ما برای آیندهٔ بهتر تلاش می‌کنیم.
+```
+
+These are illustrative entries, not the complete dataset.
+
+Requirements:
+
+- No accidental duplicates.
+- No empty strings.
+- No malformed Unicode.
+- No offensive or inappropriate content.
+- No mechanical translation of the English dataset.
+- Appropriate vocabulary progression.
+- Natural sentence structure.
+- Valid difficulty metadata.
+
+Create automated dataset validation.
+
+Document the origin and licensing of externally sourced content.
+
+---
+
+# 15. SPACESHIP AND COMBAT DESIGN
+
+Create an original TypeStrike spaceship.
+
+It should be visually distinctive and professionally designed.
+
+Use original or appropriately licensed assets.
+
+Required effects:
+
+- Subtle idle movement.
+- Engine glow.
+- Cannon activation.
+- Directional firing.
+- Energy projectiles.
+- Target hit feedback.
+- Destruction particles.
+- Life-loss feedback.
+
+Correct characters should produce lightweight combat feedback.
+
+Completing a target should produce a more satisfying destruction effect.
+
+The spaceship should visually aim toward the selected target.
+
+Do not make the player wait for the spaceship to rotate or fire before accepting more input.
+
+Avoid excessive screen shake.
+
+Provide reduced-motion alternatives.
+
+---
+
+# 16. TARGET MOVEMENT AND SPAWNING
+
+Targets should enter from appropriate positions and approach a clearly defined danger boundary.
+
+Implement:
+
+- Smooth delta-time-based movement.
+- Responsive spawn regions.
+- Target size measurement.
+- Collision-safe initial placement.
+- Lane or spatial separation.
+- Readability-aware positioning.
+- Maximum active-target limits.
+- Predictable difficulty scaling.
+
+Do not spawn targets outside readable bounds.
+
+Do not allow targets to overlap excessively.
+
+Longer text must receive more horizontal space and appropriate travel time.
+
+Calculate sentence difficulty using grapheme count and expected typing time.
+
+If no valid spawn position exists, defer spawning rather than freezing the game or creating overlapping targets.
+
+---
+
+# 17. WAVE AND DIFFICULTY SYSTEM
+
+Implement endless progressive waves.
+
+There must be no artificial maximum wave number.
+
+Initial tuning:
+
+| Wave | Word quota | Maximum active words |
+|---|---:|---:|
+| 1 | 6 | 2 |
+| 2 | 8 | 2 |
+| 3 | 10 | 3 |
+| 4 | 12 | 3 |
+| 5 | 14 | 4 |
+| 6+ | Progressive | Device-aware cap |
+
+Use separate balancing configurations for letters, words and sentences.
+
+Difficulty may increase through:
+
+- Movement speed.
+- Spawn frequency.
+- Active target count.
+- Text length.
+- Vocabulary complexity.
+- Punctuation complexity.
+
+Do not increase all difficulty parameters aggressively at the same time.
+
+Apply reasonable upper bounds to speed and simultaneous targets.
+
+The wave number may increase indefinitely, but the game must remain technically stable.
+
+Wave completion rules:
+
+1. Spawn the configured wave quota.
+2. Track completed and missed targets.
+3. Resolve every target.
+4. Award the wave completion bonus if the player survives.
+5. Show a brief nonblocking transition.
+6. Begin the next wave.
+
+Do not leave the game waiting indefinitely for a target that no longer exists.
+
+---
+
+# 18. LIVES AND GAME OVER
+
+Each new session begins with three lives.
+
+Rules:
+
+- One missed target deducts one life.
+- Incorrect typing does not directly deduct lives.
+- Each target can deduct a life only once.
+- Completed targets cannot cause collisions.
+- Lives cannot become negative.
+- Zero lives immediately ends gameplay.
+
+On game over:
+
+- Stop spawning.
+- Stop simulation.
+- Disable gameplay input processing.
+- Finalize statistics.
+- Cancel obsolete audio and speech.
+- Display results.
+
+Restart must create a clean session without duplicate listeners, timers or game instances.
+
+---
+
+# 19. SCORING AND STATISTICS
+
+Create one authoritative scoring system.
 
 Initial scoring:
 
 | Action | Points |
 |---|---:|
-| Correct letter | 10 |
-| Correct word | 100 |
-| Correct sentence | 250 |
-| Level completion | 300 bonus |
-| Accuracy bonus | Configurable |
-| Combo bonus | Configurable |
+| Letter completed | 10 |
+| Word completed | 100 |
+| Sentence completed | 250 |
+| Wave completed | 300 |
 
-Longer and more difficult targets may receive additional points.
+Additional bonuses may include:
 
-Do not award points for incorrect answers.
-
-### Combo system
-
-- Consecutive correct targets increase the combo.
-- Missing a target resets the combo.
-- Display a small visual combo indicator.
-- Apply a controlled score multiplier.
-
-### Statistics
-
-Calculate:
-
-- WPM.
+- Text complexity.
 - Accuracy.
-- Correct characters.
-- Incorrect characters.
+- Combo.
+- Difficulty.
+
+All bonuses must be documented and bounded.
+
+Do not award score twice for a target.
+
+## Combo
+
+- Consecutive successful targets increase combo.
+- Incorrect input or missed targets reset combo.
+- Apply a configurable, capped multiplier.
+- Display combo without distracting from typing.
+
+## WPM
+
+Use the conventional five-character word definition.
+
+```text
+WPM = (correct character attempts / 5)
+      ÷ active gameplay minutes
+```
+
+Document that grapheme clusters are used as the character unit.
+
+Exclude paused time and wave-transition time.
+
+Use a defined rolling measurement window for live and peak WPM.
+
+Avoid unstable peak WPM values during the first few seconds.
+
+## Accuracy
+
+```text
+Accuracy = correct character attempts
+           ÷ total character attempts × 100
+```
+
+Exclude navigation keys, backspace and noncommitted composition events.
+
+Incorrect attempts remain recorded even when corrected.
+
+Handle zero-input sessions without NaN or Infinity.
+
+Track:
+
+- Correct attempts.
+- Incorrect attempts.
 - Targets completed.
-- Total score.
-- Game duration.
-
-WPM must be calculated using correctly typed characters and the conventional five-character word definition.
-
-Accuracy must be based on actual typing attempts, not simply completed targets.
-
----
-
-# 11. Persian AND ENGLISH LANGUAGE SUPPORT
-
-THIS IS A CRITICAL REQUIREMENT.
-
-Persian support must be implemented correctly throughout the entire application, not just in the language selector.
-
-### Supported languages
-
-English:
-- Locale: en
-- Direction: LTR
-
-Persian:
-- Locale: fa-AF
-- Direction: RTL
-
-Do not add additional player-facing languages in V1.0.
-
-### Persian typography
-
-Use a high-quality font with complete Persian-script coverage.
-
-Preferred font:
-- Vazirmatn for Persian.
-
-Use Inter for English.
-
-Ensure fonts load correctly and do not fall back to unreadable default fonts.
-
-### Required Persian characters
-
-Explicitly test:
-
-ا ب پ ت ث ج چ ح خ د ذ ر ز ژ س ش ص ض ط ظ ع غ ف ق ک گ ل م ن و ه ی
-
-Also test:
-
-- ء
-- آ
-- ؤ
-- ئ
-- Persian numerals where used.
-- Spaces.
-- Punctuation.
-- Zero-width non-joiner (ZWNJ).
-
-### RTL requirements
-
-When Persian is selected:
-
-- Set the appropriate document language.
-- Set the page direction to RTL.
-- Correctly align navigation.
-- Correctly align headings.
-- Correctly align buttons and labels.
-- Correctly render target words.
-- Correctly render sentences.
-- Correctly display the typing input.
-- Correctly render modal content.
-- Correctly align results.
-- Correctly display the footer.
-- Correctly handle mixed English and Persian text.
-
-Use appropriate direction isolation for mixed-language content.
-
-Do not simply reverse strings.
-
-Do not manually reverse arrays of characters to simulate RTL.
-
-### Unicode handling
-
-Create a dedicated text-normalization utility.
-
-Requirements:
-
-- Normalize Unicode consistently using NFC.
-- Handle Arabic kaf and Persian kaf consistently.
-- Handle Arabic yeh and Persian yeh consistently.
-- Handle whitespace carefully.
-- Preserve punctuation.
-- Preserve ZWNJ where it is meaningful.
-- Handle Unicode grapheme clusters correctly.
-- Never compare Persian text using unreliable ASCII-based logic.
-
-Do not perform aggressive normalization that changes the meaning of Persian words.
-
-### Input validation
-
-Persian typing must work using actual Persian/Persian keyboard layouts.
-
-Support:
-
-- Windows.
-- Android.
-- iOS.
-- Modern desktop browsers.
-
-Handle browser input composition events correctly.
-
-Do not validate partially composed text during an active input composition session.
-
-### Direction isolation
-
-Use `dir="rtl"` for Persian content and `dir="ltr"` for English content.
-
-For mixed-language UI elements, use `dir="auto"` or appropriate directional isolation.
-
-Avoid using global RTL rules that break numbers, English text, icons, or the game layout.
-
-### Language datasets
-
-Create meaningful initial datasets.
-
-English:
-- At least 100 words.
-- At least 30 sentences.
-
-Persian:
-- At least 100 words.
-- At least 30 sentences.
-
-Persian content must be natural, grammatically correct, and appropriate for Persian speakers.
-
-Do not translate every English example mechanically.
-
-Use authentic Persian vocabulary and sentence structures.
-
-Organize the datasets by difficulty.
+- Targets missed.
+- Average WPM.
+- Peak WPM.
+- Accuracy.
+- Highest wave.
+- Highest combo.
+- Active session duration.
 
 ---
 
-# 12. TEXT-TO-SPEECH SYSTEM
+# 20. AUDIO AND TEXT-TO-SPEECH
 
-The game must read each successfully completed target aloud.
+Create independent audio and speech systems.
 
-Use the browser Web Speech API as the initial speech provider.
+## Sound effects
 
-Create a reusable SpeechSystem.
+Provide:
 
-### Expected behavior
+- Correct typing feedback.
+- Incorrect typing feedback.
+- Projectile sound.
+- Target destruction.
+- Life loss.
+- Wave completion.
+- Game over.
+- Subtle interface feedback.
 
-When the player successfully completes:
+Use appropriately licensed or original audio.
 
-- A letter: pronounce the letter.
-- A word: pronounce the completed word.
-- A sentence: read the complete sentence aloud.
+Unlock audio after user interaction.
 
-Speech should happen after successful target completion, not on every keystroke.
+Provide independent volume and mute controls.
 
-### Language behavior
+## Speech
+
+Read completed targets aloud when speech is enabled and a compatible voice is available.
+
+Use the browser Web Speech API as the initial provider.
+
+Voice preference:
 
 English:
-- Prefer an available en-US or suitable English voice.
 
-Persian:
-- Prefer an available prs-AF voice.
-- If unavailable, check compatible fa-AF or fa-IR voices.
-- Never pretend that an unsupported voice is available.
-- Never silently pronounce Persian using an unrelated English voice.
+```text
+en-US
+en-GB
+Other suitable English voices
+```
 
-### Important browser limitation
+Dari:
 
-Available voices depend on the operating system, browser, and installed speech services.
+```text
+prs-AF
+fa-AF
+fa-IR as an explicitly identified fallback
+```
+
+Never use an unrelated English voice to pronounce Dari.
+
+A Persian fallback must not be represented as a native Dari voice.
 
 Implement:
 
-- Voice availability detection.
-- Voice selection.
+- Voice discovery.
 - `voiceschanged` handling.
-- Speech queue management.
-- Speech cancellation when appropriate.
+- Voice selection.
+- Speech rate.
+- Speech volume.
+- Bounded speech queue.
+- Stale utterance cancellation.
 - Error handling.
-- A speech on/off setting.
-- Speech volume and rate controls.
 
-If a suitable Persian voice is unavailable:
+Speech must never block the game loop.
 
-- Keep the game fully functional.
-- Display a clear notification.
-- Provide an option to continue without speech.
-- Keep the speech system modular so a future Persian-capable TTS provider can be integrated.
+If targets are completed faster than they can be spoken, discard stale queued speech according to a documented policy.
 
-Do not block gameplay while speech is playing.
+If a compatible voice is unavailable, display a clear localized message and allow gameplay to continue.
 
-Speech must never interfere with typing input.
+Keep the speech provider replaceable for future native Dari TTS integration.
 
 ---
 
-# 13. RESPONSIVE DESIGN
+# 21. RESPONSIVE DESIGN
 
-The application must be designed mobile-first and work correctly on:
+Support:
 
-- Small mobile screens.
-- Large mobile screens.
+- Small mobile devices.
+- Large mobile devices.
 - Tablets.
 - Laptops.
 - Desktop monitors.
+- Portrait and landscape orientations.
 
-### Desktop
+Test at minimum:
 
-Use a three-column layout:
+```text
+320 × 568
+390 × 844
+768 × 1024
+1024 × 768
+1440 × 900
+1920 × 1080
+```
 
-| Left | Center | Right |
-|---|---|---|
-| Advertisement slot | Main game | Advertisement slot |
+## Desktop
 
-The game must receive the majority of the available horizontal space.
+- Large central playfield.
+- Compact HUD.
+- Optional side advertisement slots.
+- No unnecessary sidebars.
+- Comfortable keyboard interaction.
 
-### Tablet
+## Mobile
 
-- Reduce or remove side advertising slots depending on available width.
-- Keep the game centered.
-- Prevent horizontal overflow.
+Mobile must be a first-class experience.
 
-### Mobile
+Requirements:
 
-- Hide left and right advertisement slots.
-- Use the full available game width.
-- Place advertising below the game or in appropriate non-interruptive sections.
-- Keep the typing input accessible.
-- Make buttons touch-friendly.
-- Prevent overlapping controls.
-- Adapt the game scene to the viewport.
-- Support portrait and landscape orientations.
+- Real virtual keyboard support.
+- Input remains visible when keyboard opens.
+- Playfield adapts to available viewport.
+- No accidental horizontal scrolling.
+- No clipped targets.
+- No inaccessible controls.
+- Appropriate safe-area handling.
+- Reduced simultaneous target counts when necessary.
+- Readable sentence presentation.
 
-### Responsive requirements
+Use dynamic viewport units and Visual Viewport information where appropriate.
 
-- No horizontal page scrolling.
-- No clipped Persian text.
-- No overlapping target words.
-- No clipped buttons.
-- No inaccessible typing input.
-- No fixed desktop-only dimensions.
-- Use responsive CSS and dynamic viewport units appropriately.
-- Respect mobile safe areas.
+Do not resize or recreate the entire game instance on every keyboard-related viewport change.
 
-All touch targets should preferably be at least 44 × 44 CSS pixels.
-
----
-
-# 14. ADVERTISEMENT ARCHITECTURE
-
-Advertising is part of the future business model.
-
-For V1.0, create reusable advertisement placeholders.
-
-Do not integrate live advertisements yet.
-
-### Advertisement slots
-
-Create an AdSlot component with configurable placement.
-
-Required placements:
-
-- Desktop left sidebar.
-- Desktop right sidebar.
-- Bottom banner.
-- Optional content-page advertisement.
-
-### Important rules
-
-- Ads must never cover the game.
-- Ads must never cover typing inputs.
-- Ads must never interrupt active gameplay.
-- Ads must never cause layout shifts.
-- Mobile must not display desktop sidebars.
-- Advertisement containers must be easy to integrate with an advertising provider later.
-
-Keep the advertising implementation separate from the game engine.
+Touch controls should generally be at least 44 × 44 CSS pixels.
 
 ---
 
-# 15. ANALYTICS AND ADMIN DASHBOARD
+# 22. SETTINGS
 
-The public game must not require registration or login.
+Provide a consistent settings experience.
 
-There must be no public player signup or login page.
+Required controls:
 
-However, the project should prepare for website analytics and a private owner dashboard.
-
-### Analytics events
-
-Create an analytics abstraction to track:
-
-- Page views.
-- Game starts.
-- Game completions.
-- Game mode selections.
-- Language selections.
-- Levels reached.
-- Game duration.
-- Advertisement impressions when ads are introduced.
-
-Avoid collecting unnecessary personal information.
-
-Do not collect raw keystrokes or the actual text typed by players.
-
-### Dashboard
-
-Create a private `/admin` dashboard architecture.
-
-Possible metrics:
-
-- Total page views.
-- Unique visitors.
-- Game sessions.
-- Games completed.
-- Average session duration.
-- English vs Persian usage.
-- Game mode popularity.
-- Average levels reached.
-- Device categories.
-- Advertisement statistics when available.
-
-### Authentication
-
-Public players must never need authentication.
-
-The owner dashboard must be protected with server-side authentication.
-
-Do not create an insecure hardcoded frontend password.
-
-Use a proper authentication approach when implementing the private dashboard.
-
-### V1.0 scope
-
-- Implement the dashboard layout.
-- Implement analytics event interfaces.
-- Connect configured analytics providers where credentials are available.
-- Display real data only.
-- Show clear empty states when analytics are not configured.
-- Never fabricate visitor counts or revenue.
-
-Centralized analytics and advanced reporting can be extended in a later release.
-
----
-
-# 16. LOCAL STORAGE AND PLAYER EXPERIENCE
-
-No public player accounts.
-
-Use LocalStorage to remember:
-
-- Selected language.
-- Sound preferences.
-- Speech preferences.
-- Highest score.
-- Highest level.
-- Personal game statistics.
-- Preferred game mode.
-
-Provide a way to reset local game statistics.
-
-Handle unavailable or disabled LocalStorage gracefully.
-
-Do not store sensitive information.
-
----
-
-# 17. ANIMATIONS AND AUDIO
-
-Animations are essential to the game experience.
-
-Use Phaser for gameplay animations and Framer Motion for React UI transitions.
-
-### Required animations
-
-- Spaceship idle animation.
-- Spaceship firing animation.
-- Energy projectile movement.
-- Target movement.
-- Target destruction.
-- Particle effects.
-- Score counter transitions.
-- Combo animation.
-- Level completion animation.
-- Game Over transition.
-- Button hover and press effects.
-- Modal transitions.
-- Progress bar animations.
-
-### Audio effects
-
-Prepare sound effects for:
-
-- Target destruction.
-- Level completion.
-- Losing a life.
-- Game Over.
-- Button interactions.
-
-Provide independent controls for sound effects and text-to-speech.
-
-Do not autoplay sound before the user interacts with the page.
-
-Respect reduced-motion preferences.
-
-Keep animations performant and avoid excessive particle creation.
-
----
-
-# 18. GAME SETTINGS
-
-Provide a settings panel with:
-
-- Language selection.
-- Game mode selection.
-- Sound effects on/off.
-- Speech on/off.
-- Speech speed.
+- Interface language.
+- Gameplay language.
+- Game mode.
+- Starting difficulty.
+- Sound effects.
+- Sound volume.
+- Speech.
+- Speech voice.
+- Speech rate.
 - Speech volume.
-- Animation preference.
-- Restart game.
+- Reduced motion.
+- Visual effects quality.
+- Restart.
 - Reset local statistics.
 
-Settings must be easy to access without leaving the active game unnecessarily.
+Language and mode changes that invalidate an active session must require confirmation.
+
+Settings must persist locally.
+
+Opening settings during gameplay must pause the simulation.
 
 ---
 
-# 19. ACCESSIBILITY AND USABILITY
+# 23. LOCAL PLAYER STATISTICS
+
+Public players must not require accounts.
+
+Use versioned LocalStorage data for:
+
+- Language preferences.
+- Game mode.
+- Difficulty.
+- Audio settings.
+- Visual settings.
+- Highest scores.
+- Highest waves.
+- Best WPM.
+- Personal accuracy records.
+- Recent session history.
+
+Separate records by language and game mode.
+
+Validate stored data before use.
+
+Handle:
+
+- Corrupted data.
+- Storage quota errors.
+- Disabled storage.
+- Schema migrations.
+- Missing preferences.
+
+Limit retained session history to a reasonable size.
+
+Provide a reset option with confirmation.
+
+---
+
+# 24. ADVERTISEMENT ARCHITECTURE
+
+Advertising is a future monetization feature.
+
+Do not integrate live advertisements during this release.
+
+Create reusable advertisement placement components.
+
+Supported placements:
+
+- Desktop left.
+- Desktop right.
+- Bottom banner.
+- Non-game content pages.
+
+Advertisement infrastructure must:
+
+- Never interrupt gameplay.
+- Never cover typing controls.
+- Never introduce unexpected layout shifts.
+- Never consume essential mobile gameplay space.
+- Remain independent from the game engine.
+
+Hide inactive advertisement placeholders from the public interface by default.
+
+Do not display empty boxes labeled Advertisement throughout the finished game.
+
+---
+
+# 25. BACKEND ARCHITECTURE
+
+Do not introduce a backend dependency into the core gameplay loop.
+
+The public game must remain playable without a database connection.
+
+Backend responsibilities should be limited to justified server-side features, such as:
+
+- Analytics.
+- Owner authentication.
+- Admin dashboard.
+- Future configuration management.
+- Future monetization integrations.
+
+Do not add unnecessary microservices.
+
+Prefer existing stable infrastructure where appropriate.
+
+If backend functionality requires reconstruction, document the reason and migration strategy.
+
+Use:
+
+- Server-side validation.
+- Environment variables.
+- Secure secret management.
+- Appropriate rate limiting.
+- Structured error handling.
+- Minimal data collection.
+
+Never expose administrative credentials or secrets to the browser.
+
+---
+
+# 26. ANALYTICS
+
+Implement a privacy-conscious analytics abstraction.
+
+Supported events:
+
+```text
+page_view
+game_started
+game_completed
+game_abandoned
+mode_selected
+language_selected
+wave_completed
+settings_changed
+```
+
+Useful aggregate metrics:
+
+- Game sessions.
+- Completion rate.
+- Session duration.
+- Mode popularity.
+- Language popularity.
+- Average wave reached.
+- Device category.
+
+Never collect:
+
+- Raw keystrokes.
+- Actual player-entered text.
+- Unnecessary personal information.
+- Sensitive device information.
+
+Analytics must not block gameplay.
+
+Handle failed requests without disrupting the user.
+
+Do not fabricate analytics data.
+
+---
+
+# 27. PRIVATE ADMIN DASHBOARD
+
+Retain or reconstruct the private `/admin` dashboard.
+
+Public users must not have signup or login requirements.
+
+The admin dashboard must have proper server-side authentication and authorization.
+
+Protect both:
+
+- Admin pages.
+- Administrative API endpoints.
+
+Do not rely on client-side route protection.
+
+Do not use hardcoded frontend passwords.
+
+Dashboard metrics may include:
+
+- Page views.
+- Visitors where supported.
+- Game sessions.
+- Completed sessions.
+- Average session duration.
+- Dari versus English usage.
+- Game mode distribution.
+- Average waves reached.
+- Device categories.
+- Advertisement metrics when available.
+
+Display real data only.
+
+If no analytics provider is configured, show a professional empty state.
+
+Do not expose unprotected admin functionality while authentication remains unconfigured.
+
+---
+
+# 28. TECHNOLOGY STACK
+
+Preferred stack:
+
+| Technology | Responsibility |
+|---|---|
+| Next.js App Router | Application framework |
+| React | Application UI |
+| TypeScript | Type safety |
+| Tailwind CSS | Styling |
+| Glisse | Selected Liquid Glass controls |
+| Phaser 3 | Game rendering and simulation integration |
+| Zustand | Shared application state |
+| Framer Motion | Non-game UI transitions |
+| Web Audio API | Audio effects |
+| Web Speech API | Speech synthesis |
+| LocalStorage | Local preferences and records |
+| Vitest | Unit and integration testing |
+| Playwright | Browser testing |
+
+Use compatible stable versions.
+
+Do not blindly upgrade every dependency.
+
+Avoid introducing libraries that duplicate existing responsibilities.
+
+Load browser-only game code on the client.
+
+Prevent SSR and hydration errors.
+
+---
+
+# 29. PROJECT ARCHITECTURE
+
+Recommended structure:
+
+```text
+typestrike/
+├── DESIGN.md
+├── AGENTS.md
+├── requirements.md
+├── README.md
+├── docs/
+│   ├── AUDIT.md
+│   ├── ARCHITECTURE.md
+│   ├── GAMEPLAY.md
+│   ├── LANGUAGE.md
+│   └── TEST_REPORT.md
+├── public/
+│   ├── fonts/
+│   ├── assets/
+│   │   ├── ships/
+│   │   ├── effects/
+│   │   └── backgrounds/
+│   └── audio/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx
+│   │   ├── game/
+│   │   ├── about/
+│   │   ├── admin/
+│   │   └── api/
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── layout/
+│   │   ├── game/
+│   │   ├── settings/
+│   │   └── admin/
+│   ├── game/
+│   │   ├── core/
+│   │   ├── engine/
+│   │   ├── rendering/
+│   │   ├── input/
+│   │   ├── targeting/
+│   │   ├── combat/
+│   │   ├── modes/
+│   │   ├── waves/
+│   │   ├── scoring/
+│   │   ├── audio/
+│   │   └── speech/
+│   ├── data/
+│   │   ├── en/
+│   │   └── fa-AF/
+│   ├── i18n/
+│   ├── hooks/
+│   ├── stores/
+│   ├── services/
+│   ├── server/
+│   ├── styles/
+│   ├── types/
+│   └── utils/
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── e2e/
+│   └── fixtures/
+└── .env.example
+```
+
+Adapt the structure to the actual project.
+
+Do not create unnecessary empty abstractions.
+
+Keep game rules, rendering, input, application state and backend services clearly separated.
+
+---
+
+# 30. PERFORMANCE AND STABILITY
+
+Performance is a release requirement.
+
+Targets:
+
+- Smooth 60 FPS on capable devices.
+- Graceful degradation toward 30 FPS on weaker devices.
+- Responsive typing during visual effects.
+- No unbounded memory growth.
+- No duplicated simulation loops.
+- No recurring unhandled exceptions.
+
+Implement:
+
+- Object pooling where beneficial.
+- Bounded particle counts.
+- Adaptive visual quality.
+- Efficient text rendering.
+- Device-pixel-ratio limits where necessary.
+- Lazy loading.
+- Optimized fonts.
+- Asset preloading.
+- Resource cleanup.
+- Throttled HUD updates.
+- Efficient React subscriptions.
+
+Pause gameplay when the page becomes hidden.
+
+On return, require a predictable resume action or clearly documented resume behavior.
+
+Do not allow background-tab timing changes to cause instant collisions or lost lives.
+
+Core gameplay must continue after initial loading even if the network becomes unavailable.
+
+---
+
+# 31. ACCESSIBILITY
+
+Target WCAG 2.2 AA for applicable interface components.
 
 Implement:
 
 - Semantic HTML.
-- Keyboard accessibility.
-- Visible focus states.
+- Accessible buttons.
+- Keyboard navigation.
+- Visible focus indicators.
+- Proper form labels.
 - Sufficient contrast.
-- Proper button labels.
-- Screen-reader-friendly controls.
-- Appropriate input labels.
+- Screen-reader-compatible menus.
+- Accessible dialogs.
 - Reduced-motion support.
-- Clear error messages.
-- Readable typography.
-- Accessible game instructions.
+- Non-color-only feedback.
+- Clear localized error messages.
 
-Do not rely on color alone to communicate game states.
+Provide accessible instructions explaining the real-time gameplay mechanics.
 
-The typing input must remain usable with assistive technologies.
+Do not claim full accessibility of the real-time game without appropriate testing.
 
----
-
-# 20. PERFORMANCE REQUIREMENTS
-
-The game must run smoothly.
-
-Requirements:
-
-- Optimize Phaser rendering.
-- Avoid unnecessary React re-renders.
-- Clean up event listeners.
-- Destroy game instances correctly.
-- Prevent duplicate animation loops.
-- Manage target objects efficiently.
-- Avoid excessive particle generation.
-- Lazy-load nonessential components.
-- Optimize images and fonts.
-- Prevent memory leaks.
-- Keep game logic separate from UI rendering.
-
-Aim for smooth 60 FPS on capable devices, while adapting gracefully to slower hardware.
-
-The application must remain usable on average mobile devices.
+Avoid flashing effects that could create accessibility risks.
 
 ---
 
-# 21. TESTING REQUIREMENTS
+# 32. TESTING REQUIREMENTS
 
-Do not consider the project complete merely because the development server starts.
+The project must not be considered complete because the development server starts.
 
-Create meaningful automated tests.
-
-### Unit tests
+## 32.1 Unit tests
 
 Test:
 
 - Unicode normalization.
-- English word validation.
-- Persian word validation.
-- Persian character handling.
-- Sentence validation.
+- Grapheme segmentation.
+- English matching.
+- Dari matching.
+- Ambiguous prefixes.
+- Duplicate targets.
+- Target locking.
+- Target cancellation.
+- Incorrect input recovery.
+- Backspace.
+- Sentence spaces.
+- Sentence punctuation.
+- ZWNJ.
 - Scoring.
-- Accuracy calculations.
-- WPM calculations.
-- Level progression.
-- Life management.
-- Speech voice selection.
+- Combo.
+- WPM.
+- Accuracy.
+- Lives.
+- Wave progression.
+- State transitions.
+- Voice selection.
+- Dataset validation.
 
-### Browser tests
+## 32.2 Integration tests
 
 Test:
 
-1. Home page loads.
-2. Game starts without login.
-3. English language works.
-4. Persian language works.
-5. All three game modes work.
-6. Correct typing destroys a target.
-7. Incorrect typing does not award points.
-8. Targets approaching the player reduce lives.
-9. Three lost lives trigger Game Over.
-10. Level completion increases difficulty.
-11. Restart works.
-12. Speech settings work.
-13. Mobile input works.
-14. RTL rendering works.
-15. Responsive layouts work.
+- Input-to-engine communication.
+- Target completion events.
+- Collision and life management.
+- Wave transitions.
+- Pause/resume.
+- Restart.
+- Engine destruction.
+- Audio failure isolation.
+- Speech failure isolation.
+- Analytics failure isolation.
+- LocalStorage migration.
 
-### Persian-specific tests
+## 32.3 Browser tests
 
-Explicitly test words containing:
+Use Playwright.
 
-پ، چ، ژ، گ، ک، ی
+Test all six language-mode combinations:
 
-Test sentences with spaces, punctuation, and ZWNJ.
+| Language | Letters | Words | Sentences |
+|---|---|---|---|
+| Dari | Required | Required | Required |
+| English | Required | Required | Required |
 
-Test actual input using a Persian keyboard layout.
+For each combination:
 
-Do not approve the Persian implementation based only on screenshots.
+- Start a session.
+- Complete multiple consecutive targets.
+- Enter incorrect characters.
+- Recover from incorrect input.
+- Complete a wave.
+- Pause.
+- Resume.
+- Lose a life.
+- Restart.
+- Verify results.
+
+Test Chromium, Firefox and WebKit where supported.
+
+## 32.4 Regression tests for existing failures
+
+Create explicit tests proving:
+
+- The game does not stop after one word.
+- The game does not stop after the first sentence word.
+- Multiple targets can be acquired correctly.
+- Rapid typing does not lose input.
+- Incorrect input does not permanently block progress.
+- Sentence spaces are accepted.
+- Sentence punctuation is accepted.
+- Dari characters are accepted.
+- Target completion does not trigger duplicate scoring.
+- Wave progression never waits for destroyed targets.
+- Speech failure does not freeze gameplay.
+- Restart does not duplicate game instances.
+
+## 32.5 Stress testing
+
+Perform:
+
+- At least 30 minutes of continuous automated gameplay simulation.
+- At least 100 consecutive target completions.
+- At least 20 consecutive restarts.
+- Repeated pause/resume cycles.
+- Repeated language and mode changes.
+- Repeated viewport resizing.
+- Background-tab and visibility transitions.
+- Audio and speech failure scenarios.
+
+Verify that:
+
+- Target counts remain bounded.
+- Timers remain bounded.
+- Event subscriptions do not accumulate.
+- Memory usage does not exhibit sustained unbounded growth.
+- Gameplay remains responsive.
+
+## 32.6 Manual testing
+
+Perform actual interactive gameplay.
+
+Test:
+
+- Real Dari keyboard input.
+- Real English keyboard input.
+- Mobile virtual keyboards.
+- RTL rendering.
+- Mixed-direction text.
+- Mobile sentence gameplay.
+- Visual quality.
+- Audio quality.
+- Interaction responsiveness.
+
+Do not represent browser emulation as physical-device testing.
+
+Document any devices or platforms that could not be tested.
 
 ---
 
-# 22. V1.0 DEVELOPMENT PHASES
+# 33. VISUAL QUALITY ASSURANCE
 
-Build the project incrementally.
+Capture screenshots of the finished application.
 
-### Phase 1 — Project foundation
+Required screens:
 
-- Initialize Next.js.
-- Configure TypeScript.
-- Configure Tailwind CSS.
-- Install required dependencies.
-- Integrate UI UX Pro Max.
-- Generate the design system.
-- Establish project architecture.
-- Implement responsive application layout.
+- Home page.
+- Game setup.
+- Active Letter Strike.
+- Active Word Strike.
+- Active Sentence Strike.
+- Dari gameplay.
+- English gameplay.
+- Pause menu.
+- Settings.
+- Results.
+- Admin dashboard.
+- Mobile gameplay with keyboard visible.
 
-### Phase 2 — Game engine
+Review against:
 
-- Integrate Phaser.
-- Create the spaceship.
-- Create moving targets.
-- Implement target movement.
-- Implement typing input.
-- Implement target matching.
-- Implement projectile and destruction effects.
+- DESIGN.md.
+- Glisse design principles.
+- Selected professional design references.
+- UI UX Pro Max checklist.
+- Responsive requirements.
+- Accessibility requirements.
 
-### Phase 3 — Game mechanics
+Reject any screen that appears generic, inconsistent, overcrowded or visually unfinished.
+
+Do not use screenshots as a substitute for functional testing.
+
+---
+
+# 34. IMPLEMENTATION PHASES
+
+## Phase 1 — Audit
+
+- Inspect repository.
+- Reproduce bugs.
+- Identify root causes.
+- Document architectural decisions.
+- Establish regression tests.
+
+## Phase 2 — Design foundation
+
+- Study mandatory references.
+- Activate design skills.
+- Create DESIGN.md.
+- Establish brand identity.
+- Define reusable components.
+- Design desktop and mobile experiences.
+
+## Phase 3 — Core gameplay reconstruction
+
+- Fix or replace engine architecture.
+- Implement state machine.
+- Implement target lifecycle.
+- Implement reliable input processing.
+- Implement target acquisition.
+- Implement movement and collision.
+- Establish deterministic tests.
+
+## Phase 4 — Language and game modes
 
 - Implement all three modes.
-- Implement scoring.
-- Implement lives.
-- Implement Game Over.
-- Implement level progression.
-- Implement difficulty scaling.
-
-### Phase 4 — Language support
-
-- Create English datasets.
-- Create Persian datasets.
+- Implement Dari and English localization.
+- Implement Unicode-safe validation.
 - Implement RTL.
-- Implement Unicode normalization.
-- Test Persian-script input.
-- Implement speech functionality.
+- Expand and validate datasets.
 
-### Phase 5 — User experience
+## Phase 5 — Gameplay polish
 
-- Implement animations.
-- Implement sound effects.
-- Implement settings.
-- Implement responsive layouts.
-- Implement local statistics.
-- Implement advertisement placeholders.
+- Design original spaceship.
+- Implement combat effects.
+- Implement scoring.
+- Implement waves.
+- Implement audio.
+- Implement speech.
+- Tune difficulty.
 
-### Phase 6 — Analytics foundation
+## Phase 6 — Complete UI/UX
 
-- Implement analytics abstraction.
-- Create the admin dashboard structure.
-- Add protected dashboard access.
-- Add real-data and unconfigured states.
+- Rebuild home page.
+- Rebuild game screen.
+- Rebuild settings.
+- Rebuild pause menu.
+- Rebuild results.
+- Implement responsive behavior.
+- Integrate appropriate Liquid Glass components.
 
-### Phase 7 — Testing and delivery
+## Phase 7 — Business infrastructure
 
-- Run TypeScript checks.
+- Local statistics.
+- Advertisement architecture.
+- Analytics.
+- Protected admin dashboard.
+
+## Phase 8 — Verification
+
+- Run type checks.
 - Run linting.
 - Run unit tests.
+- Run integration tests.
 - Run browser tests.
-- Test mobile layouts.
-- Test Persian rendering and typing.
-- Fix all critical issues.
-- Update README.md.
+- Run stress tests.
+- Conduct manual gameplay testing.
+- Conduct visual review.
+- Fix confirmed defects.
 
----
+## Phase 9 — Delivery
 
-# 23. ACCEPTANCE CRITERIA
-
-V1.0 is considered complete only when all the following conditions are met.
-
-### Product
-
-- [ ] TypeStrike is functional.
-- [ ] No public login or signup exists.
-- [ ] Players can immediately start playing.
-- [ ] English and Persian are supported.
-- [ ] Three game modes work.
-- [ ] Progressive levels work.
-- [ ] Difficulty increases correctly.
-- [ ] Three-life system works.
-- [ ] Game Over works.
-- [ ] Results are displayed correctly.
-
-### Gameplay
-
-- [ ] Targets move toward the spaceship.
-- [ ] Correct typing triggers an energy projectile.
-- [ ] Completed targets disappear.
-- [ ] Score updates correctly.
-- [ ] Incorrect typing does not award points.
-- [ ] WPM and accuracy are calculated correctly.
-- [ ] No game-breaking overlapping targets.
-- [ ] Restart works reliably.
-
-### Language
-
-- [ ] Persian uses proper RTL.
-- [ ] All required Persian characters render correctly.
-- [ ] Persian keyboard input works.
-- [ ] ZWNJ handling is tested.
-- [ ] Sentence punctuation is supported.
-- [ ] English and Persian can be switched.
-- [ ] Speech handles voice availability honestly.
-
-### Design
-
-- [ ] UI UX Pro Max was used.
-- [ ] Design system is documented.
-- [ ] Components are reusable.
-- [ ] Responsive design works.
-- [ ] Desktop, tablet, and mobile are tested.
-- [ ] Animations are smooth.
-- [ ] Interface is visually consistent.
-
-### Business foundation
-
-- [ ] Advertisement placeholders exist.
-- [ ] Game analytics events are prepared.
-- [ ] Admin dashboard is protected.
-- [ ] No fake analytics data is displayed.
-- [ ] No personal player registration is required.
-
-### Engineering
-
-- [ ] No critical TypeScript errors.
-- [ ] No major console errors.
-- [ ] No memory leaks.
-- [ ] Unit tests pass.
-- [ ] Browser tests pass.
-- [ ] README contains setup and execution instructions.
-
----
-
-# 24. DEVELOPMENT AGENT INSTRUCTIONS
-
-These instructions are mandatory.
-
-1. First inspect the repository and understand the existing project.
-2. Read this entire requirements.md file before implementation.
-3. Activate and use UI UX Pro Max before designing the interface.
-4. Do not skip design-system generation.
-5. Do not build the entire application inside one page component.
-6. Use reusable components and modular architecture.
-7. Implement real functionality, not static mockups.
-8. Do not use placeholder data for core gameplay.
-9. Do not ignore Persian support.
-10. Do not sacrifice mobile usability for desktop design.
-11. Do not add login or signup to the public game.
-12. Do not introduce unnecessary backend dependencies.
-13. Do not claim features work without testing them.
-14. Do not silently remove requirements when encountering technical difficulties.
-15. If a requirement cannot be implemented, explain the limitation and propose a technically sound alternative.
-16. Keep the code maintainable and documented.
-17. Update README.md with setup, development, testing, and deployment instructions.
-18. Do not stop after creating the initial interface. Complete the actual gameplay loop.
-
-### Final delivery
-
-At completion, provide:
-
-- Implemented feature summary.
-- Final folder structure.
-- Technologies and dependencies.
-- Installation instructions.
-- Development commands.
-- Testing results.
+- Production build.
+- Documentation.
+- Test report.
+- Deployment instructions.
 - Known limitations.
-- Future improvement recommendations.
 
-**FINAL PRODUCT STANDARD:**
+Do not skip unfinished phases.
 
-TypeStrike must feel like a professionally designed, polished, responsive arcade typing game — not a basic typing test with a dark background.
+---
 
-Gameplay quality, Persian language correctness, responsive usability, and maintainable architecture take priority over decorative effects.
+# 35. DEFINITION OF DONE
 
-Build a working V1.0, test it thoroughly, and do not mark it complete until the acceptance criteria have been verified.
+The release is complete only when the following conditions are verified.
+
+## Gameplay
+
+- [ ] Letter Strike works in both languages.
+- [ ] Word Strike works in both languages.
+- [ ] Sentence Strike works in both languages.
+- [ ] Multiple consecutive targets can be completed.
+- [ ] Character-by-character feedback works.
+- [ ] Target acquisition is deterministic.
+- [ ] Incorrect input recovery works.
+- [ ] No known reproducible gameplay freezes.
+- [ ] Waves progress correctly.
+- [ ] Lives work correctly.
+- [ ] Game over works.
+- [ ] Restart works reliably.
+- [ ] Pause and resume preserve state.
+
+## Dari
+
+- [ ] Natural Dari localization.
+- [ ] Correct RTL layout.
+- [ ] Correct contextual letter shaping.
+- [ ] Unicode-safe matching.
+- [ ] Real Dari keyboard input.
+- [ ] Sentence spaces and punctuation.
+- [ ] ZWNJ handling.
+- [ ] Validated language datasets.
+- [ ] Honest speech availability reporting.
+
+## Design
+
+- [ ] Original TypeStrike visual identity.
+- [ ] Documented DESIGN.md.
+- [ ] Mandatory references studied.
+- [ ] Appropriate Glisse integration.
+- [ ] Professional gameplay interface.
+- [ ] Consistent typography.
+- [ ] Consistent spacing.
+- [ ] Responsive desktop and mobile layouts.
+- [ ] Reduced-motion support.
+- [ ] No generic template appearance.
+
+## Engineering
+
+- [ ] Production build succeeds.
+- [ ] Type checking passes.
+- [ ] Linting passes.
+- [ ] Unit tests pass.
+- [ ] Integration tests pass.
+- [ ] Browser tests pass.
+- [ ] Stress tests pass.
+- [ ] No known critical memory leaks.
+- [ ] No recurring uncaught exceptions.
+- [ ] No duplicate game loops.
+- [ ] Documentation is complete.
+
+## Business
+
+- [ ] No public account requirement.
+- [ ] Local player records work.
+- [ ] Advertisement architecture exists.
+- [ ] Analytics abstraction works.
+- [ ] Admin access is protected.
+- [ ] No fabricated analytics.
+
+---
+
+# 36. MANDATORY AGENT BEHAVIOR
+
+You must:
+
+1. Read this entire specification before implementation.
+2. Inspect the existing repository.
+3. Reproduce the reported bugs.
+4. Identify root causes before applying fixes.
+5. Study all mandatory references.
+6. Create the TypeStrike design system.
+7. Implement real functionality.
+8. Preserve stable functionality where appropriate.
+9. Replace fundamentally broken architecture where necessary.
+10. Treat Dari support as a primary requirement.
+11. Test every game mode independently.
+12. Test actual gameplay rather than only screenshots.
+13. Fix regressions before moving forward.
+14. Document major technical decisions.
+15. Avoid unnecessary dependencies.
+16. Avoid fake data and unfinished placeholder functionality.
+17. Avoid suppressing errors instead of fixing them.
+18. Avoid weakening or deleting tests merely to make them pass.
+19. Report unavailable tools, credentials and testing environments.
+20. Continue implementation until the release criteria are satisfied or explicitly documented blockers prevent completion.
+
+Do not respond with only a development plan.
+
+Do not stop after creating DESIGN.md.
+
+Do not stop after redesigning the interface.
+
+Do not stop after fixing one gameplay mode.
+
+Do not claim that the application is complete without verification.
+
+---
+
+# 37. FINAL DELIVERY REQUIREMENTS
+
+Provide:
+
+- Executive summary of completed work.
+- Confirmed original bugs and root causes.
+- Architecture changes.
+- Design-system decisions.
+- Implemented features.
+- Removed or replaced dependencies.
+- Final project structure.
+- Installation instructions.
+- Environment configuration.
+- Development commands.
+- Production build commands.
+- Deployment instructions.
+- Automated test results.
+- Manual test results.
+- Performance measurements.
+- Desktop and mobile screenshots.
+- Known limitations.
+- Remaining blockers, if any.
+
+Include a requirement-by-requirement completion report.
+
+Distinguish:
+
+```text
+IMPLEMENTED AND VERIFIED
+IMPLEMENTED BUT NOT FULLY VERIFIED
+BLOCKED
+NOT IMPLEMENTED
+```
+
+Do not classify untested functionality as verified.
+
+---
+
+# FINAL PRODUCT STANDARD
+
+TypeStrike must become a polished, responsive, reliable and distinctive bilingual arcade typing game.
+
+It must deliver:
+
+- The responsiveness and gameplay satisfaction associated with ZType.
+- The refined interface materials associated with Glisse.
+- The visual consistency of professional documented design systems.
+- Native-quality Dari typing support.
+- Reliable English typing support.
+- Maintainable software architecture.
+- Verified production-level functionality.
+
+TypeStrike must not feel like an AI-generated prototype.
+
+It must feel like a real game that users would voluntarily return to play.
+
+Build the product. Test the product. Fix the product. Deliver the product.

@@ -9,7 +9,6 @@ import { useGameStore } from "@/stores/gameStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStatsStore } from "@/stores/statsStore";
 import { LanguageSelector } from "./LanguageSelector";
-import { ModeSelector } from "./ModeSelector";
 
 export interface SettingsPanelProps {
   compact?: boolean;
@@ -192,12 +191,6 @@ export function SettingsPanel({
           <LanguageSelector />
         </div>
 
-        <div className="min-w-0">
-          <h3 className="ts-overline mb-2">
-            {t("mode")}
-          </h3>
-          <ModeSelector variant="compact" />
-        </div>
 
         <div className="grid min-w-0 gap-2">
           <ToggleRow

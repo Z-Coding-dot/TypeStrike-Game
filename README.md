@@ -11,11 +11,13 @@ or login.
 
 ### Gameplay
 - Phaser 3 game scene with a neon spaceship, starfield, energy cannon,
-  projectiles, explosions, and targets moving toward a danger boundary.
-- Three modes: **Letter Strike**, **Word Strike**, **Sentence Strike**, each with
-  its own quotas and target selection by complete text.
+  projectiles, explosions, and targets that converge on the ship.
+- One continuous run starts with four single letters. Level two adds short
+  words. Level three introduces sentences between groups of shorter targets.
+  Correct shots erase characters immediately. Space matches ␣ and Backspace
+  restores the last accepted character.
 - Real HTML `<input>` for typing (IME/composition aware), Escape to pause.
-- Three lives; a life is lost only when a target crosses the danger line, never
+- Three lives; a life is lost only when a target hits the ship, never
   for a typing mistake. Three losses end the run and show full results.
 - Unbounded, configurable level progression: more targets, faster movement,
   longer and less common vocabulary, and more complex sentences.
@@ -39,7 +41,8 @@ or login.
 - Datasets: 145 English words / 42 sentences and 143 Persian words / 42
   sentences, organized into three difficulty tiers, plus letter sets including
   Persian-specific characters and ZWNJ.
-- Web Speech API speech system with `prs-AF → fa-AF → fa-IR → fa` voice
+- The first two Dari levels use 20 bundled recordings (8 letters and 12 words).
+  Other targets use the Web Speech API with `prs-AF → fa-AF → prs → fa-IR → fa` voice
   selection, `voiceschanged` handling, queue cancellation, rate/volume
   controls, and a clear notice instead of an English fallback when no Persian
   voice exists.
@@ -53,13 +56,13 @@ or login.
   reader labels.
 - AdSlot placeholders for left, right, bottom, and content placements. They
   never overlay gameplay and are ready for a future ad provider.
-- LocalStorage-backed preferences and statistics (language, mode, sound,
+- LocalStorage-backed preferences and statistics (language, sound,
   speech, animations, high score, highest level, history) with graceful
   fallback when storage is unavailable, plus a statistics reset action.
 
 ### Analytics and owner dashboard
 - Provider-agnostic analytics events for page views, game starts/completions,
-  mode and language selections, levels reached, game duration, and ad
+  language selections, levels reached, game duration, and ad
   impressions. Events never contain raw keystrokes or typed text.
 - Optional Plausible connector. `/admin` is protected by server-side HTTP Basic
   auth via `src/proxy.ts` (Next.js 16 Proxy); access is denied when credentials
@@ -151,7 +154,7 @@ Verified on Node 22 / Windows with Next.js 16.4.6:
 | `npm run test:e2e` | 38 tests passed (19 × desktop + mobile) |
 | `npm run build` | passed; 4 static routes, dynamic `/admin` |
 
-Browser tests cover: home page, language/RTL switching, all three modes,
+Browser tests cover: home page, language/RTL switching, all three target types,
 correct and incorrect typing, target destruction and scoring, life loss and
 game over, level completion, restart, HUD speech toggle, Persian input, mobile
 input, responsive layouts, admin protection, and uncaught console errors.
@@ -171,7 +174,7 @@ src/
     ui/                             Button, Card, IconButton, Modal, ProgressBar
     layout/                         Header, Footer, AdSlot, ClientProviders
     game/                           board, canvas, HUD, input, menus, results
-    settings/                       language, mode, settings panel
+    settings/                       language and settings panel
     dashboard/                      admin layout, metrics, chart
   game/
     engine/                         GameEngine, GameScene, TargetManager

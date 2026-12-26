@@ -1,14 +1,20 @@
+"use client";
 import Link from "next/link";
+import { Footer } from "@/components/layout/Footer";
+import { useI18n } from "@/hooks/useI18n";
 
 export default function NotFound() {
+  const { t } = useI18n();
   return (
-    <main className="mx-auto flex min-h-[70dvh] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
-      <p className="text-sm font-semibold tracking-[0.2em] text-primary">404</p>
-      <h1 className="text-3xl font-semibold">Page not found</h1>
-      <p className="text-fg-secondary">The page you were looking for is not part of this mission.</p>
-      <Link href="/" className="ts-btn ts-btn-primary mt-2">
-        Back to home
-      </Link>
-    </main>
+    <div className="shell">
+      <main className="ts-page-container journal">
+        <header>
+          <p className="eyeline">404</p>
+          <h1>{t("missing")}</h1>
+          <Link href="/" className="ts-btn ts-btn-primary">{t("backHome")}</Link>
+        </header>
+      </main>
+      <Footer />
+    </div>
   );
 }

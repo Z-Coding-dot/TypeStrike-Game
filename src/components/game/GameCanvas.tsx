@@ -1,7 +1,7 @@
 "use client";
 
-import type { RefObject } from "react";
-import { Crosshair, ShieldAlert } from "lucide-react";
+import { useEffect, type RefObject } from "react";
+import { ShieldAlert } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
 import type { GameRenderer, GameStatus, TargetData } from "@/types/game";
 import { Spaceship } from "./Spaceship";
@@ -23,8 +23,9 @@ interface GameCanvasProps {
 }
 
 /**
- * Owns the DOM node handed to Phaser. React renders only the accessible
- * surround; targets and the ship are drawn as plain text/shapes in the scene.
+ * Owns the DOM node handed to Phaser. Phaser is the only visible renderer for
+ * moving targets; React keeps a screen-reader mirror of the same targets so
+ * assistive technology can read them without painting a second copy.
  */
 export function GameCanvas({
   containerRef,
@@ -40,6 +41,16 @@ export function GameCanvas({
   lives,
 }: GameCanvasProps) {
   const { t } = useI18n();
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const stage = containerRef.current?.parentElement;
+    if (!viewport || !stage) return;
+    const resize = () => stage.style.setProperty("--play-viewport", viewport.height + "px");
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => viewport.removeEventListener("resize", resize);
+  }, [containerRef]);
 
   const boundaryClass =
     feedback === "error"
@@ -62,7 +73,7 @@ export function GameCanvas({
       onClick={() => {
         if (status === "playing") focusTypingInput(true);
       }}
-      className={`ts-game-stage relative h-[clamp(260px,40dvh,520px)] w-full min-w-0 cursor-text overflow-hidden rounded-[var(--radius-lg)] ${boundaryClass} sm:h-[clamp(320px,46dvh,520px)]`}
+      className={`ts-game-stage relative h-[clamp(260px,calc(100dvh-250px),900px)] w-full min-w-0 cursor-text overflow-hidden rounded-[var(--radius-lg)] ${boundaryClass}`}
     >
       <div className="ts-game-stage-grid pointer-events-none absolute inset-0 z-0" aria-hidden="true" />
 
@@ -74,9 +85,10 @@ export function GameCanvas({
         aria-hidden="true"
       />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center px-2 pt-2 sm:px-3">
+      {/* Accessible mirror only. Phaser draws the visible moving targets. */}
+      <div className="ts-sr-only" data-testid="target-mirror">
         <ul
-          className="ts-scrollbar-thin ts-target-list pointer-events-auto flex max-h-32 max-w-full flex-wrap items-start justify-center gap-1.5 overflow-y-auto"
+          className="ts-target-list"
           aria-label={t("targets")}
           data-testid="target-list"
         >
@@ -90,11 +102,6 @@ export function GameCanvas({
           )}
         </ul>
       </div>
-
-      <span className="ts-stage-corner ts-stage-corner-start pointer-events-none absolute z-20" aria-hidden="true">
-        <Crosshair size={14} />
-      </span>
-      <span className="ts-stage-corner ts-stage-corner-end pointer-events-none absolute z-20" aria-hidden="true" />
 
       <Spaceship firing={firing} />
     </section>

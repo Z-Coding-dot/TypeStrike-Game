@@ -6,10 +6,7 @@ export interface GameArenaGeometry {
   spawnY: number;
   /** Y coordinate of the spaceship's centre. */
   shipY: number;
-  /**
-   * A target is lost only after its lower edge passes this line. It sits below
-   * the ship so targets can travel through the player's position first.
-   */
+  /** Contact line through the ship. */
   gameOverY: number;
 }
 
@@ -17,7 +14,7 @@ export const MIN_ARENA_WIDTH = 280;
 export const MIN_ARENA_HEIGHT = 240;
 export const TARGET_HALF_HEIGHT = 18;
 export const SHIP_CENTER_FROM_BOTTOM = 32;
-export const SHIP_SCALE = 0.72;
+export const SHIP_SCALE = 0.54;
 export const SPAWN_TOP_Y = 28;
 
 /**
@@ -34,6 +31,6 @@ export function getGameArenaGeometry(width: number, height: number): GameArenaGe
     height: safeHeight,
     spawnY: SPAWN_TOP_Y,
     shipY: safeHeight - SHIP_CENTER_FROM_BOTTOM,
-    gameOverY: safeHeight + TARGET_HALF_HEIGHT,
+    gameOverY: safeHeight - SHIP_CENTER_FROM_BOTTOM,
   };
 }
