@@ -23,7 +23,7 @@ export const STORAGE_KEYS = {
 /** Base tuning values. LevelSystem extends them smoothly without a hard cap. */
 export const LEVEL_BASE: Record<GameMode, Omit<LevelConfig, "level" | "complexity">> = {
   progressive: {
-    quota: 4,
+    quota: 6,
     maxConcurrent: 2,
     speed: 30,
     spawnIntervalMs: 1750,

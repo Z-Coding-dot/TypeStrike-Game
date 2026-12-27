@@ -2,7 +2,7 @@
 
 import { useGameStore } from "@/stores/gameStore";
 import { formatDuration } from "@/game/utils/gameCalculations";
-import { X, Keyboard, Pause, Play, Settings2 } from "lucide-react";
+import { X, Undo2, Keyboard, Pause, Play, Settings2 } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/hooks/useI18n";
 import type { GameStatus } from "@/types/game";
@@ -13,11 +13,12 @@ interface GameHUDProps {
   speechNotice: string | null;
   errorMessage: string | null;
   onSettings: () => void;
+  onQuit: () => void;
   onCancel: () => void;
   onPauseToggle: () => void;
 }
 
-export function GameHUD({ status, onSettings, onCancel, speechNotice, errorMessage, onPauseToggle }: GameHUDProps) {
+export function GameHUD({ status, onQuit, onSettings, onCancel, speechNotice, errorMessage, onPauseToggle }: GameHUDProps) {
   const { t } = useI18n();
   const stats = useGameStore(state => state.stats);
   const isPaused = status === "paused";
@@ -36,6 +37,10 @@ export function GameHUD({ status, onSettings, onCancel, speechNotice, errorMessa
         <div className="flex items-center gap-1.5 sm:gap-2">
           <IconButton type="button" aria-label={t("cancelTarget")} title={t("cancelTarget")}
             onClick={onCancel} disabled={status !== "playing"}>
+            <Undo2 size={16} aria-hidden="true" />
+          </IconButton>
+          <IconButton type="button" aria-label={t("quit")} title={t("quit")}
+            data-testid="quit-run" onClick={onQuit} disabled={status !== "playing"}>
             <X size={16} aria-hidden="true" />
           </IconButton>
           <IconButton

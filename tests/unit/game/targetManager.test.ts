@@ -127,16 +127,16 @@ describe("TargetManager", () => {
   });
 });
 
-it("keeps sentences isolated and restarts the mixed sequence on a new wave", () => {
+it("sends words behind moving sentences and restarts the mixed sequence on a new wave", () => {
   const manager = new TargetManager({
     mode: "progressive", language: "en",
     level: getLevelConfig("progressive", 3),
     bounds: {width: 960, height: 600, topY: 28, gameOverY: 600},
     getSpawnBudget: () => 20, random: () => 0.2, onLifeLoss: () => {},
   });
-  advance(manager, 4000);
+  advance(manager, 4100);
   const [sentence] = manager.getTargets();
-  expect(manager.getTargets()).toHaveLength(1);
+  expect(manager.getTargets().map(t => t.kind)).toEqual(["sentence", "word"]);
   expect(sentence).toMatchObject({kind: "sentence", x: 480});
   manager.remove(sentence.id);
   advance(manager, 1800);
@@ -166,4 +166,25 @@ it.each(["en", "fa-AF"] as const)("aims %s words at the ship and accelerates eac
   expect(hits).toEqual([450]);
   expect(level.speed).toBeGreaterThan(getLevelConfig("progressive", 1).speed);
   expect(level.speed).toBeLessThan(getLevelConfig("progressive", 3).speed);
+});
+
+it.each(["en", "fa-AF"] as const)("expands %s lessons without repeating early targets", language => {
+  const level = getLevelConfig("progressive", 1);
+  const manager = new TargetManager({
+    mode: "progressive", language, level,
+    bounds: {width: 900, height: 600, topY: 28, gameOverY: 568},
+    getSpawnBudget: () => 1, random: () => 0, onLifeLoss: () => {},
+  });
+  for (const wave of [1, 2, 3]) {
+    const config = getLevelConfig("progressive", wave, language);
+    manager.setLevel(config);
+    const seen = new Set<string>();
+    for (let i = 0; i < config.quota; i++) {
+      advance(manager, config.spawnIntervalMs);
+      const [target] = manager.getTargets();
+      seen.add(target.text);
+      manager.remove(target.id);
+    }
+    expect(seen.size).toBe(config.quota);
+  }
 });

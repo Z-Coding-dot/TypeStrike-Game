@@ -1,3 +1,4 @@
+import type { LanguageCode } from "@/types/language";
 import { clamp, LEVEL_BASE } from "@/lib/constants";
 import type { GameMode, LevelConfig, TargetKind } from "@/types/game";
 
@@ -21,13 +22,14 @@ function roundTo(value: number, decimals: number): number {
  * Smooth, unbounded difficulty curve derived from LEVEL_BASE. Every property
  * changes gradually; no level acts as a hard cap.
  */
-export function getLevelConfig(mode: GameMode, level: number): LevelConfig {
+export function getLevelConfig(mode: GameMode, level: number, language: LanguageCode = "en"): LevelConfig {
   const base = LEVEL_BASE[mode];
   const safeLevel = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
   const steps = safeLevel - 1;
 
-  const quota = Math.round(base.quota + steps * QUOTA_GROWTH[mode]);
-  const maxConcurrent = Math.min(base.maxConcurrent + Math.floor(steps / (mode === "words" ? 2 : 3)), MAX_VISIBLE_TARGETS, quota);
+  const extra = mode === "progressive" && language === "fa-AF" ? Math.min(10, 4 + 2 * steps) : 0;
+  const quota = Math.round(base.quota + steps * QUOTA_GROWTH[mode]) + extra;
+  const maxConcurrent = Math.min(base.maxConcurrent + Math.floor(steps / (mode === "progressive" ? 1 : mode === "words" ? 2 : 3)), MAX_VISIBLE_TARGETS, quota);
   const speed = roundTo(base.speed * (1 + (mode === "progressive" ? 0.1 : 0.055) * Math.min(steps, 25)), 1);
   const spawnIntervalMs = Math.max(320, Math.round(base.spawnIntervalMs / (1 + 0.045 * steps)));
 
@@ -65,8 +67,8 @@ export function getLevelConfig(mode: GameMode, level: number): LevelConfig {
 
 /** Class wrapper so callers can use `LevelSystem.getLevelConfig(...)`. */
 export class LevelSystem {
-  static getLevelConfig(mode: GameMode, level: number): LevelConfig {
-    return getLevelConfig(mode, level);
+  static getLevelConfig(mode: GameMode, level: number, language: LanguageCode = "en"): LevelConfig {
+    return getLevelConfig(mode, level, language);
   }
 }
 

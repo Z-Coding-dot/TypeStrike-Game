@@ -10,9 +10,10 @@ or login.
 ## 1. Implemented features
 
 ### Gameplay
+- Use the practice area below the home scene to try letters, words and sentences without affecting scores. About shows the first three lessons and keyboard commands. Settings includes music and effect previews.
 - Phaser 3 game scene with a neon spaceship, starfield, energy cannon,
   projectiles, explosions, and targets that converge on the ship.
-- One continuous run starts with four single letters. Level two adds short
+- Multiple targets approach the ship together, starting with two at a time. Level one has six English or ten Dari letters. Level two adds short
   words. Level three introduces sentences between groups of shorter targets.
   Correct shots erase characters immediately. Space matches ␣ and Backspace
   restores the last accepted character.
@@ -26,8 +27,9 @@ or login.
   conventional five-character word; accuracy is based on actual key attempts.
 - Results screen with score, highest level, targets, correct/incorrect
   characters, accuracy, average/best WPM, duration, restart, and home actions.
-- Locally synthesized WAV effects (destroy, level complete, life lost, game
-  over, button hover/press) with independent sound and speech controls.
+- Separate controls for effects, background music and read-aloud. A 40-second
+  instrumental loop plays during a run. Typing, incorrect input and completed
+  targets have distinct cues. Pausing the game pauses the soundtrack.
 
 ### Languages
 - English (`en`, LTR) and Persian Dari (`fa-AF`, RTL) throughout the app.
@@ -41,11 +43,13 @@ or login.
 - Datasets: 145 English words / 42 sentences and 143 Persian words / 42
   sentences, organized into three difficulty tiers, plus letter sets including
   Persian-specific characters and ZWNJ.
-- The first two Dari levels use 20 bundled recordings (8 letters and 12 words).
-  Other targets use the Web Speech API with `prs-AF → fa-AF → prs → fa-IR → fa` voice
-  selection, `voiceschanged` handling, queue cancellation, rate/volume
-  controls, and a clear notice instead of an English fallback when no Persian
-  voice exists.
+- Dari uses 576 bundled recordings, including all playable letters, word targets,
+  sentences and words inside sentences. Read-aloud announces accepted letters,
+  words at spaces and full targets on completion. Fast input keeps the latest
+  pending cue and gives completed targets priority. Music softens during speech.
+  English uses the browser Web Speech API. The recording index in
+  `src/data/fa-AF/recordings.json` maps each entry to its numbered WAV file.
+  Keep existing indices stable when adding new clips.
 
 ### Interface and platform
 - Responsive mobile-first layout: side ad slots on desktop, centered game on
@@ -56,7 +60,7 @@ or login.
   reader labels.
 - AdSlot placeholders for left, right, bottom, and content placements. They
   never overlay gameplay and are ready for a future ad provider.
-- LocalStorage-backed preferences and statistics (language, sound,
+- LocalStorage-backed preferences and statistics (language, sound, music,
   speech, animations, high score, highest level, history) with graceful
   fallback when storage is unavailable, plus a statistics reset action.
 
@@ -105,7 +109,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 Fonts and sounds are bundled under `public/`, so no assets are downloaded at
-runtime. Regenerate sound effects with `node scripts/generate-sounds.mjs`.
+runtime. The script `node scripts/generate-sounds.mjs` regenerates the original effects only. The new cues and soundtrack are edited Sound recordings.
 
 ### Environment variables
 
@@ -221,8 +225,7 @@ the only server-side requirement is the Proxy auth check for `/admin`.
 
 ## 9. Recommended next steps
 
-- Integrate a server-side Persian-capable TTS provider for consistent Dari
-  pronunciation across platforms.
+- Review synthetic pronunciation with Dari-speaking players as vocabulary grows.
 - Add a real advertising adapter behind the existing `AdSlot` boundary.
 - Add more analytics providers and historical reporting once traffic exists.
 - Expand and balance both datasets using real player telemetry (never raw

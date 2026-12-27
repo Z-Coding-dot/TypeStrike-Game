@@ -1,0 +1,45 @@
+/* Shared artwork and navigation */
+:root { --trail: #97f2dc; }
+.mast nav [aria-current]::after { background:var(--trail); width:100%; }
+.mast nav a:hover { color:var(--trail); }
+.horizon .eyeline { color:var(--trail); gap:16px; }
+.horizon .eyeline::before,.horizon .eyeline::after {
+  content:""; width:32px; height:1px; background:currentColor; opacity:.6;
+}
+.horizon h1 { margin-block:20px; }
+.horizon .lead { color:#e0e4ff; }
+.guide-link { gap:8px; border:1px solid #858ab3; border-radius:8px; padding-inline:20px; }
+.horizon .actions { gap:12px; }
+.horizon .actions a { min-height:52px; }
+.horizon .record { color:var(--trail); text-shadow:0 1px 4px #060a30; }
+.ts-site-footer { border-color:var(--line); background:#080b20; }
+.ts-game-stage-success { border-color:var(--trail); }
+.ts-game-stage-error { border-color:#ff838d; }
+.ts-hud dd { color:var(--trail); }
+.ts-overlay-card { border-color:#414974; border-radius:20px; }
+.ts-btn-primary { color:#251526; }
+.ts-game-page-shell .setup { min-height:calc(100svh - 184px); }
+.flight-plan span { color:var(--trail); }
+.flight-plan strong { font-size:1.0625rem; }
+
+.route-loader { position:fixed; inset:0; z-index:80; background:#090d25ed; min-height:100svh; display:grid; justify-items:center; align-content:center; gap:16px; color:var(--trail); }
+
+/* Motion never hides a server-rendered control. */
+@keyframes arrive { from { transform:translateY(12px); opacity:.65; } }
+@keyframes miss { 30% { transform:translateX(-3px); } 70% { transform:translateX(3px); } }
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-animations=off]) :is(.intro,.handbook,.preferences,.ts-overlay-card,.ts-level-notice,.orbit) { animation:arrive .36s ease-out; }
+  .ts-game-stage-error { animation:miss .16s ease-out; }
+  .ts-btn,.guide-link { transition:transform .18s ease-out,background-color .18s ease-out; }
+  .ts-btn:hover:not(:disabled),.guide-link:hover { transform:translateY(-2px); }
+  .ts-btn:active:not(:disabled) { transform:translateY(1px); }
+}
+@media(max-width:740px) {
+  .guide-link { padding-inline:12px; }
+  .flight-plan strong { font-size:.875rem; }
+}
+@media(max-width:400px) {
+  .horizon .actions a { padding-inline:12px; font-size:.875rem; min-width:0; }
+  .horizon .eyeline { gap:8px; }
+  .horizon .eyeline::before,.horizon .eyeline::after { width:16px; }
+}

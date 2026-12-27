@@ -1,4 +1,4 @@
-import dariRecordings from "@/data/fa-AF/recordings.json";
+import starterTargets from "@/data/fa-AF/starter.json";
 import lettersEn from "@/data/en/letters.json";
 import sentencesEn from "@/data/en/sentences.json";
 import wordsEn from "@/data/en/words.json";
@@ -48,9 +48,9 @@ const FALLBACK_DATASETS: Record<LanguageCode, LanguageDataset> = {
       { text: "velocity", difficulty: 3 },
     ],
     sentences: [
-      { text: "The signal is clear.", difficulty: 1 },
-      { text: "The ship crosses the quiet orbit.", difficulty: 2 },
-      { text: "Careful timing keeps every target in range.", difficulty: 3 },
+      { text: "The signal is clear", difficulty: 1 },
+      { text: "The ship crosses the quiet orbit", difficulty: 2 },
+      { text: "Careful timing keeps every target in range", difficulty: 3 },
     ],
   },
   "fa-AF": {
@@ -61,9 +61,9 @@ const FALLBACK_DATASETS: Record<LanguageCode, LanguageDataset> = {
       { text: "سرعت", difficulty: 3 },
     ],
     sentences: [
-      { text: "سفینه به آرامی حرکت میکند.", difficulty: 1 },
-      { text: "پرتو درخشانی در تاریکی دیده شد.", difficulty: 2 },
-      { text: "با تایپ درست، هدف نابود شد.", difficulty: 3 },
+      { text: "سفینه به آرامی حرکت میکند", difficulty: 1 },
+      { text: "پرتو درخشانی در تاریکی دیده شد", difficulty: 2 },
+      { text: "با تایپ درست هدف نابود شد", difficulty: 3 },
     ],
   },
 };
@@ -98,6 +98,8 @@ export class TargetManager {
   private readonly mode: GameMode;
   private readonly language: LanguageCode;
   private waveIndex = 0;
+  private readonly previousLevel = new Set<string>();
+  private readonly seenThisLevel = new Set<string>();
   private readonly onLifeLoss: (target: TargetData) => void;
   private readonly onTargetsChange?: (targets: TargetData[]) => void;
   private readonly getSpawnBudget: () => number;
@@ -122,6 +124,7 @@ export class TargetManager {
     this.onTargetsChange = options.onTargetsChange;
     this.getSpawnBudget = options.getSpawnBudget;
     this.random = options.random ?? Math.random;
+    this.loadPreviousDraw();
     this.recalculateLanes();
   }
 
@@ -133,6 +136,8 @@ export class TargetManager {
     this.level = level;
     this.pools.clear();
     this.waveIndex = 0;
+    this.seenThisLevel.clear();
+    this.loadPreviousDraw();
     this.spawnTimerMs = 0;
     this.recalculateLanes();
   }
@@ -190,13 +195,19 @@ export class TargetManager {
       : scaleSpeedForWidth(this.level.speed, this.bounds.width, DEFAULT_DIFFICULTY_CONFIG);
     let changed = false;
 
+    let leader: TargetData | undefined;
     for (const target of this.targets) {
       target.speed = target.kind === "sentence"
         ? Math.min(speed, (this.bounds.gameOverY - this.bounds.topY - TARGET_HALF_HEIGHT) /
           (4 + graphemeLength(target.text) * 0.5))
         : speed;
       if (this.destroying.has(target.id)) continue;
-      const step = target.speed * dt / 1000;
+      let step = target.speed * dt / 1000;
+      // Keep faster followers from crossing a slower sentence as lanes converge.
+      if (this.mode === "progressive" && leader) {
+        step = Math.min(step, Math.max(0, leader.y - target.y - this.rowGap(leader.kind, target.kind)));
+      }
+      leader = target;
       const remaining = Math.max(1, this.bounds.gameOverY - TARGET_HALF_HEIGHT - target.y);
       target.x += (this.bounds.width / 2 - target.x) * Math.min(1, step / remaining);
       target.y += step;
@@ -242,6 +253,7 @@ export class TargetManager {
       this.targets.push(target);
       changed = true;
       this.spawnTimerMs -= interval;
+      if (this.mode === "progressive") break;
     }
 
     if (changed) this.emitTargets();
@@ -307,16 +319,21 @@ export class TargetManager {
     this.clear();
     this.sequence = 0;
     this.waveIndex = 0;
+    this.seenThisLevel.clear();
     this.nextLane = 0;
     this.spawnTimerMs = 0;
     this.recalculateLanes();
   }
 
   private recalculateLanes(): void {
-    const cap = this.mode === "progressive" ? Math.max(1, Math.floor(this.bounds.width / 155)) : this.level.maxConcurrent;
+    const cap = this.mode === "progressive" ? Math.max(2, Math.floor(this.bounds.width / 140)) : this.level.maxConcurrent;
     const laneCount = this.mode === "sentences" ? 1 : Math.max(1, Math.min(cap, this.level.maxConcurrent));
     this.laneCenters = calculateLaneCenters(this.bounds.width, laneCount);
     this.nextLane = this.nextLane % laneCount;
+  }
+
+  private rowGap(a: TargetKind, b: TargetKind): number {
+    return a === "sentence" || b === "sentence" ? 52 : 34;
   }
 
   private spawnTarget(speed: number): TargetData | null {
@@ -326,9 +343,10 @@ export class TargetManager {
     const kind = this.mode === "progressive"
       ? nextKind(this.level.level, this.waveIndex)
       : MODE_TO_TARGET_KIND[this.mode];
-    // Sentences get the full width and their own travel time, even on small screens.
-    if (this.targets.some(t => t.kind === "sentence") || (kind === "sentence" && this.targets.length)) return null;
     const spawnY = this.bounds.topY;
+    const previous = this.targets.at(-1);
+    if (this.mode === "progressive" && previous &&
+        previous.y - spawnY < this.rowGap(previous.kind, kind)) return null;
     let chosenLane = -1;
 
     for (let offset = 0; offset < laneCount; offset += 1) {
@@ -352,6 +370,12 @@ export class TargetManager {
     this.nextLane = (chosenLane + 1) % laneCount;
     this.sequence += 1;
     this.waveIndex += 1;
+    if (this.mode === "progressive") {
+      this.seenThisLevel.add(text);
+      try {
+        sessionStorage.setItem(this.drawKey(), JSON.stringify([...this.seenThisLevel]));
+      } catch { /* Private browsing can disable storage. */ }
+    }
 
     return {
       id: `target-${this.mode}-${this.sequence}`,
@@ -371,7 +395,6 @@ export class TargetManager {
   /** Selects content that fits the current level's length and complexity. */
   private pickText(kind: TargetKind): string | null {
     const dataset = this.dataset(kind);
-    const starter = this.mode === "progressive" && this.language === "fa-AF" && this.level.level <= 2;
     const activeKeys = new Set<string>();
 
     for (const target of this.targets) {
@@ -384,11 +407,16 @@ export class TargetManager {
     }
 
     if (kind === "letter") {
-      const pool = dataset.letters.filter((letter) => {
-        if (starter && !dariRecordings.includes(letter)) return false;
+      // Introduce a few keys at a time, starting with recorded Dari names.
+      const letters = dataset.letters.filter(letter => /\p{Letter}/u.test(letter));
+      const ordered = this.language === "fa-AF"
+        ? [...letters.filter(l => starterTargets.includes(l)), ...letters.filter(l => !starterTargets.includes(l))]
+        : letters;
+      const limit = this.mode === "progressive" ? (this.language === "fa-AF" ? 12 : 6) + 4 * this.level.level : ordered.length;
+      const pool = ordered.slice(0, limit).filter((letter) => {
         const key = normalizeForComparison(letter, this.language);
         const length = graphemeLength(key);
-        return /\p{Letter}/u.test(key) && length >= this.level.minLength && length <= this.level.maxLength;
+        return length > 0 && length >= this.level.minLength && length <= this.level.maxLength;
       });
       return this.pickUnused(pool, activeKeys);
     }
@@ -401,7 +429,6 @@ export class TargetManager {
       const entries = kind === "word" ? dataset.words : dataset.sentences;
       const usable = entries.filter(entry => normalizeForComparison(entry.text, this.language));
       const inRange = usable.filter(entry => {
-        if (starter && !dariRecordings.includes(entry.text)) return false;
         const length = graphemeLength(normalizeForComparison(entry.text, this.language));
         return length >= min && length <= max;
       });
@@ -418,7 +445,7 @@ export class TargetManager {
         return !Array.from(activeKeys).some(active => key.startsWith(active) || active.startsWith(key));
       },
     );
-    return this.pickWeighted(fresh)?.text ?? null;
+    return this.pickWeighted(this.candidates(fresh, entry => entry.text))?.text ?? null;
   }
 
   private dataset(kind: TargetKind): LanguageDataset {
@@ -430,13 +457,40 @@ export class TargetManager {
     return hasContent ? primary : FALLBACK_DATASETS[this.language];
   }
 
+  private drawKey(): string {
+    return "typestrike:draw:" + this.language + ":" + this.level.level;
+  }
+
+  private loadPreviousDraw(): void {
+    if (this.mode !== "progressive") return;
+    this.previousLevel.clear();
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(this.drawKey()) ?? "[]");
+      if (Array.isArray(saved)) for (const text of saved) {
+        if (typeof text === "string") this.previousLevel.add(text);
+      }
+    } catch { /* Draw normally when session storage is unavailable. */ }
+  }
+
+  // Draw without replacement. Prefer material absent from the last run.
+  private candidates<T>(pool: T[], label: (item: T) => string): T[] {
+    const unseen = pool.filter(item => !this.seenThisLevel.has(label(item)));
+    const novel = unseen.filter(item => !this.previousLevel.has(label(item)));
+    if (novel.length) return novel;
+    const choices = unseen.length ? unseen : pool;
+    const start = this.previousLevel.values().next().value;
+    const alternative = choices.filter(item => label(item) !== start);
+    return alternative.length ? alternative : choices;
+  }
+
   private pickUnused(pool: readonly string[], activeKeys: Set<string>): string | null {
     const available = pool.filter((text) => {
       const key = normalizeForComparison(text, this.language);
-      return key.length > 0 && !Array.from(activeKeys).some(active => active.startsWith(key));
+      return key.length > 0 && !Array.from(activeKeys).some(active => active.startsWith(key) || key.startsWith(active));
     });
     if (available.length === 0) return null;
-    return available[Math.floor(clamp(this.random(), 0, 0.999999) * available.length)] ?? null;
+    const choices = this.candidates(available, text => text);
+    return choices[Math.floor(clamp(this.random(), 0, 0.999999) * choices.length)] ?? null;
   }
 
   private pickWeighted(entries: readonly WordEntry[]): WordEntry | null {

@@ -86,7 +86,7 @@ export class GameEngine implements GameEngineApi {
   constructor(config: EngineConfig) {
     this.config = config;
     this.settings = { ...config.settings };
-    this.levelConfig = getLevelConfig(config.mode, 1);
+    this.levelConfig = getLevelConfig(config.mode, 1, config.language);
   }
 
   /**
@@ -318,7 +318,7 @@ export class GameEngine implements GameEngineApi {
     this.prefix = "";
     this.candidates.clear();
     this.suffixes.clear();
-    this.levelConfig = getLevelConfig(this.config.mode, nextLevel);
+    this.levelConfig = getLevelConfig(this.config.mode, nextLevel, this.config.language);
     this.stats = { ...this.stats, level: nextLevel, waveProgress: 0 };
 
     this.targetManager?.clear();
@@ -425,6 +425,7 @@ export class GameEngine implements GameEngineApi {
       this.completeTarget(target);
     }
     return { accepted: true, matchedTargetId: exact.length || matches.length === 1 ? target.id : null,
+      ...(language === "fa-AF" && !exact.length && correctDelta ? { spokenPrefix: prefix } : {}),
       resetInput: true, correctDelta, incorrectDelta: 0 };
   }
 
@@ -560,7 +561,7 @@ export class GameEngine implements GameEngineApi {
     this.suffixes.clear();
     this.elapsedBeforePause = 0;
     this.startedAt = null;
-    this.levelConfig = getLevelConfig(this.config.mode, 1);
+    this.levelConfig = getLevelConfig(this.config.mode, 1, this.config.language);
 
     this.targetManager?.reset();
     this.targetManager?.setLevel(this.levelConfig);
@@ -588,7 +589,8 @@ export class GameEngine implements GameEngineApi {
   }
 
   private completeLevel(): void {
-    if (this.status !== "playing") return;
+    if (this.status !== "playing" || this.resolvedThisLevel < this.levelConfig.quota) return;
+    if (this.targets.length || this.targetManager?.getTargets().length) return;
     this.levelCompletePending = true;
     this.freezeClock();
     this.refreshDerivedStats();

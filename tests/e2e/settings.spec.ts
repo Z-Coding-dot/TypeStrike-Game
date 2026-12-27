@@ -12,12 +12,15 @@ test("settings are available on a dedicated page and persist", async ({ page }) 
   await expect(sound).toHaveAttribute("aria-checked", "true");
   await expect(speech).toHaveAttribute("aria-checked", "true");
 
+  const music = page.getByTestId("settings-music");
+  await music.click();
   await sound.click();
   await speech.click();
   await expect(sound).toHaveAttribute("aria-checked", "false");
   await expect(speech).toHaveAttribute("aria-checked", "false");
 
   await page.reload();
+  await expect(music).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("settings-sound")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("settings-speech")).toHaveAttribute("aria-checked", "false");
 });

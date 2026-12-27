@@ -78,7 +78,7 @@ test("level completion advances automatically with a non-blocking notice", async
   await startGame(page);
   await expect.poll(() => readStat(page, "level")).toBe(1);
 
-  // The first wave introduces four single letters.
+  // The first wave introduces six single letters.
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const scene = page.getByTestId("game-scene");
     if (
@@ -239,8 +239,12 @@ test("restart resets score, lives and the input", async ({ page }) => {
 
   await page.getByTestId("pause-toggle").click();
   await expect(page.getByTestId("pause-overlay")).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
+  await page.getByTestId("quit-game").click();
+  await expect(page.getByTestId("cancel-run-action")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("quit-game")).toBeFocused();
   await page.getByTestId("restart-game").click();
+  await page.getByTestId("confirm-run-action").click();
 
   await expect(page.getByTestId("pause-overlay")).toHaveCount(0);
   await expect.poll(() => readStat(page, "score")).toBe(0);
@@ -326,3 +330,54 @@ test("Dari starter speech plays without an installed voice", async ({ page }) =>
   await typeTarget(page, letter);
   await expect(page.locator("body")).toHaveAttribute("data-spoken", /dari\/\d+\.wav$/);
 });
+
+test("music follows pause and each typing outcome plays a distinct cue", async ({ page }) => {
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = async function () {
+      await play.call(this);
+      document.body.dataset.cues = (document.body.dataset.cues ?? "") + this.src + " ";
+      if (this.loop) {
+        document.body.dataset.music = "playing";
+        this.onpause = () => { document.body.dataset.music = "paused"; };
+      }
+    };
+  });
+  await startGame(page);
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-music", "playing");
+  const target = page.getByTestId("target-item").first();
+  const letter = await target.innerText();
+  await typeTarget(page, "#");
+  await expect(body).toHaveAttribute("data-cues", /mistake\.wav/);
+  await typeTarget(page, letter);
+  for (const cue of ["type", "shoot", "correct"]) {
+    await expect(body).toHaveAttribute("data-cues", new RegExp("/" + cue + "[.]wav"));
+  }
+  await page.getByTestId("pause-toggle").click();
+  await expect(body).toHaveAttribute("data-music", "paused");
+  await page.getByTestId("resume-game").click();
+  await expect(body).toHaveAttribute("data-music", "playing");
+});
+
+for (const language of ["fa", "en"]) {
+  test(language + " HUD quit opens a modal and restart draws a new letter", async ({ page }) => {
+    const byId = (id: string) => page.getByTestId(id).first();
+    await page.goto("/game");
+    await byId("language-" + language).click();
+    await byId("start-game").click();
+    const first = await byId("target-item").innerText();
+    await byId("quit-run").click();
+    await expect(page.locator("dialog")).toBeVisible();
+    await expect(byId("game-scene")).toHaveAttribute("data-status", "paused");
+    await byId("cancel-run-action").click();
+    await expect(byId("target-item")).toHaveText(first);
+    await byId("restart-game").click();
+    await byId("confirm-run-action").click();
+    await expect(byId("target-item")).toBeAttached();
+    expect(await byId("target-item").innerText()).not.toBe(first);
+    await byId("quit-run").click();
+    await byId("confirm-run-action").click();
+    await expect(page).toHaveURL("/");
+  });
+}

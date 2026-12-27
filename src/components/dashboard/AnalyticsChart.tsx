@@ -103,7 +103,7 @@ export function AnalyticsChart({ metrics, events }: AnalyticsChartProps) {
           <div className="ts-scrollbar-thin overflow-x-auto">
             <table className="w-full min-w-[36rem] border-collapse text-start text-sm" data-testid="admin-events-table">
               <thead>
-                <tr className="border-b border-line text-xs text-fg-muted uppercase">
+                <tr className="border-b border-line text-xs text-fg-muted">
                   <th scope="col" className="py-2 pe-3">{t("mode")}</th>
                   <th scope="col" className="py-2 pe-3">{t("time")}</th>
                   <th scope="col" className="py-2 pe-3">{t("score")}</th>
