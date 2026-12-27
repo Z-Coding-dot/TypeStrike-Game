@@ -55,6 +55,8 @@ export interface TargetData {
 }
 
 export interface TypingAttemptResult {
+  /** Accepted partial text for spoken typing feedback. */
+  spokenPrefix?: string;
   accepted: boolean;
   matchedTargetId: string | null;
   resetInput: boolean;

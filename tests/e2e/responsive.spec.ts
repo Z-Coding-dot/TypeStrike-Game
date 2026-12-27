@@ -104,15 +104,15 @@ test("about page fits narrow screens in both languages", async ({ page }) => {
   expect(titleBox?.width ?? 0).toBeLessThanOrEqual(320);
 });
 
-test("mobile footer keeps settings reachable without a menu", async ({ page }) => {
+test("mobile header keeps settings reachable without a menu", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/");
   await page.getByTestId("language-en").first().click();
 
-  const footer = page.getByTestId("site-footer");
-  await expect(footer.getByTestId("mobile-menu-toggle")).toHaveCount(0);
+  const header = page.getByTestId("site-header");
+  await expect(header.getByTestId("mobile-menu-toggle")).toHaveCount(0);
 
-  const settingsLink = footer.getByRole("link", { name: "Settings" });
+  const settingsLink = header.getByRole("link", { name: "Settings" });
   await expect(settingsLink).toBeVisible();
   await settingsLink.click();
 
@@ -137,12 +137,12 @@ test("navigation stays visible at desktop width without a drawer", async ({ page
   await page.goto("/");
   await page.getByTestId("language-en").first().click();
 
-  const footer = page.getByTestId("site-footer");
-  await expect(footer.getByTestId("mobile-menu-toggle")).toHaveCount(0);
+  const header = page.getByTestId("site-header");
+  await expect(header.getByTestId("mobile-menu-toggle")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  const nav = footer.getByRole("navigation", { name: "Main navigation" });
-  await expect(nav.getByRole("link")).toHaveCount(5);
+  const nav = header.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link")).toHaveCount(4);
   const home = nav.getByRole("link", { name: "Home" });
   await expect(home).toBeVisible();
   await expect(home).toHaveAttribute("aria-current", "page");

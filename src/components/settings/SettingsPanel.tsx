@@ -1,13 +1,15 @@
 "use client";
 
-import { MessageSquare, RotateCcw, Settings2, Sparkles, Trash, Volume2, X } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { Music2, MessageSquare, RotateCcw, Settings2, Clapperboard, Trash, Volume2, X } from "lucide-react";
+import { RunDialog } from "@/components/game/RunDialog";
+import { useState, useId, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
 import { useI18n } from "@/hooks/useI18n";
 import { useGameStore } from "@/stores/gameStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useStatsStore } from "@/stores/statsStore";
+import { SoundCheck } from "./SoundCheck";
 import { LanguageSelector } from "./LanguageSelector";
 
 export interface SettingsPanelProps {
@@ -33,9 +35,9 @@ function ToggleRow({ label, onText, offText, checked, icon, testId, onChange }: 
   const labelId = useId();
 
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-[var(--border-default)] bg-[var(--layer-input)] px-3 py-2">
+    <div className="flex min-h-11 items-center justify-between gap-3 setting-row">
       <span className="flex min-w-0 items-center gap-2 text-sm text-[var(--text-default)]">
-        <span aria-hidden="true" className="shrink-0 text-[var(--color-primary)]">
+        <span aria-hidden="true" className="shrink-0 text-[var(--text-subtle)]">
           {icon}
         </span>
         <span id={labelId} className="min-w-0 break-words">
@@ -91,7 +93,7 @@ function SliderRow({ label, value, displayValue, min, max, step, testId, onChang
   const inputId = useId();
 
   return (
-    <div className="rounded-md border border-[var(--border-default)] bg-[var(--layer-input)] px-3 py-2">
+    <div className="setting-row">
       <div className="flex min-h-8 items-center justify-between gap-3">
         <label htmlFor={inputId} className="min-w-0 text-sm text-[var(--text-default)]">
           {label}
@@ -123,6 +125,8 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const { t } = useI18n();
   const speechNotice = useGameStore((state) => state.speechNotice);
+  const musicEnabled = useSettingsStore(state => state.musicEnabled);
+  const setMusicEnabled = useSettingsStore(state => state.setMusicEnabled);
   const soundEnabled = useSettingsStore((state) => state.soundEnabled);
   const speechEnabled = useSettingsStore((state) => state.speechEnabled);
   const speechRate = useSettingsStore((state) => state.speechRate);
@@ -141,11 +145,7 @@ export function SettingsPanel({
     onClose?.();
   };
 
-  const confirmReset = () => {
-    if (window.confirm(t("resetStatsConfirm"))) {
-      resetStatistics();
-    }
-  };
+  const [resetOpen, setResetOpen] = useState(false);
 
   return (
     <section
@@ -159,7 +159,7 @@ export function SettingsPanel({
     >
       {showHeader ? (
         <div className="flex items-center gap-2 border-b border-[var(--border-default)] pb-3">
-          <Settings2 aria-hidden="true" size={18} className="shrink-0 text-[var(--color-primary)]" />
+          <Settings2 aria-hidden="true" size={18} className="shrink-0 text-[var(--text-subtle)]" />
           <h2 className="min-w-0 text-base font-semibold text-[var(--text-strong)]">{t("settings")}</h2>
           {onClose ? (
             <IconButton
@@ -183,31 +183,50 @@ export function SettingsPanel({
         </p>
       ) : null}
 
-      <div className="grid min-w-0 gap-3">
-        <div className="min-w-0">
-          <h3 className="ts-overline mb-2">
-            {t("language")}
-          </h3>
+      <div className="setting-groups grid min-w-0 gap-3">
+        <section id="display" className="setting-block">
+          <h3>{t("language")}</h3>
           <LanguageSelector />
-        </div>
-
-
-        <div className="grid min-w-0 gap-2">
+          <ToggleRow
+            label={t("animations")}
+            onText={t("on")}
+            offText={t("off")}
+            checked={animationsEnabled}
+            icon={<Clapperboard size={18} />}
+            testId="settings-animations"
+            onChange={setAnimationsEnabled}
+          />
+        </section>
+        <section id="audio" className="setting-block">
+          <h3>{t("music")} · {t("sound")}</h3>
           <ToggleRow
             label={t("sound")}
             onText={t("on")}
             offText={t("off")}
             checked={soundEnabled}
-            icon={<Volume2 size={16} />}
+            icon={<Volume2 size={18} />}
             testId="settings-sound"
             onChange={setSoundEnabled}
           />
+          <ToggleRow
+            label={t("music")}
+            onText={t("on")}
+            offText={t("off")}
+            checked={musicEnabled}
+            icon={<Music2 size={18} />}
+            testId="settings-music"
+            onChange={setMusicEnabled}
+          />
+          {!compact && <SoundCheck />}
+        </section>
+        <section id="voice" className="setting-block">
+          <h3>{t("speech")}</h3>
           <ToggleRow
             label={t("speech")}
             onText={t("on")}
             offText={t("off")}
             checked={speechEnabled}
-            icon={<MessageSquare size={16} />}
+            icon={<MessageSquare size={18} />}
             testId="settings-speech"
             onChange={setSpeechEnabled}
           />
@@ -231,26 +250,21 @@ export function SettingsPanel({
             testId="settings-volume"
             onChange={setSpeechVolume}
           />
-          <ToggleRow
-            label={t("animations")}
-            onText={t("on")}
-            offText={t("off")}
-            checked={animationsEnabled}
-            icon={<Sparkles size={16} />}
-            testId="settings-animations"
-            onChange={setAnimationsEnabled}
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2 border-t border-[var(--border-default)] pt-3">
-          <Button variant="secondary" icon={<RotateCcw size={16} />} onClick={restartGame}>
+        </section>
+        <div id="session" className="flex flex-wrap gap-2 border-t border-[var(--border-default)] pt-3">
+          <Button variant="secondary" icon={<RotateCcw size={18} />} onClick={restartGame}>
             {t("restart")}
           </Button>
-          <Button variant="danger" icon={<Trash size={16} />} onClick={confirmReset}>
+          <Button variant="danger" icon={<Trash size={18} />} onClick={() => setResetOpen(true)}>
             {t("resetStats")}
           </Button>
         </div>
       </div>
+      {resetOpen && <RunDialog action="resetStats" onCancel={() => setResetOpen(false)}
+        onConfirm={() => {
+          setResetOpen(false);
+          resetStatistics();
+        }} />}
     </section>
   );
 }

@@ -5,7 +5,7 @@ export async function reachWave(page: Page, wave: number) {
   const scene = page.getByTestId("game-scene");
   for (let n = 1; n < wave; n++) {
     await expect(scene).toHaveAttribute("data-level", String(n));
-    for (let i = 0; i < 2 + n * 2; i++) {
+    for (let i = 0; i < 4 + n * 2; i++) {
       const target = page.getByTestId("target-item").first();
       await expect(target).toBeAttached({timeout:10000});
       const id = await target.getAttribute("data-target-id");

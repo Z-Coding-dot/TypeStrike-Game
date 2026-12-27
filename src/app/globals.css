@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "../styles/design-tokens.css";
 @import "../styles/arcade.css";
+@import "../styles/flight.css";
+@import "../styles/sections.css" screen;
 
 /* Tailwind theme is a thin mapping over the role-based tokens. */
 @theme inline {

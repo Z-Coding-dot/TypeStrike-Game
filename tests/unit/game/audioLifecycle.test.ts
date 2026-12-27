@@ -20,6 +20,8 @@ class FakeAudio {
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
   volume = 1;
+  paused = true;
+  loop = false;
   src: string;
 
   constructor(src: string) {
@@ -86,6 +88,44 @@ describe("GameAudioController lifecycle", () => {
     controller.stopAll();
     expect(FakeAudio.instances.every((audio) => audio.pause.mock.calls.length === 1)).toBe(true);
     expect(FakeAudio.instances.every((audio) => audio.src === "")).toBe(true);
+  });
+
+  it("starts audible music immediately and keeps mistake feedback independent", () => {
+    installBrowserStubs();
+    const controller = new GameAudioController();
+    controller.beginRun(true);
+    const [music] = FakeAudio.instances;
+    expect(music.loop).toBe(true);
+    expect(music.play).toHaveBeenCalledOnce();
+    expect(music.volume).toBeGreaterThan(0.4);
+    controller.play("mistake");
+    const mistake = FakeAudio.instances[1];
+    expect(mistake.src).toContain("mistake.wav");
+    expect(mistake.volume).toBeGreaterThan(music.volume);
+    expect(mistake.play).toHaveBeenCalledOnce();
+    controller.configureSound(false);
+    expect(music.pause).not.toHaveBeenCalled();
+    controller.stopAll();
+    expect(music.pause).toHaveBeenCalledOnce();
+  });
+
+  it("finishes spoken targets, prioritizes newer targets over letters and cancels queued audio", () => {
+    installBrowserStubs();
+    const controller = new GameAudioController();
+    controller.speak("ماه", "fa-AF");
+    const first = FakeAudio.instances[0];
+    controller.readDariPrefix("ن");
+    controller.speak("چای داغ است", "fa-AF");
+    expect(first.pause).not.toHaveBeenCalled();
+    expect(FakeAudio.instances).toHaveLength(1);
+    first.onended?.();
+    const sentence = FakeAudio.instances[1];
+    expect(sentence.src).toMatch(/dari\/\d{3}\.wav/);
+    controller.readDariPrefix("چ");
+    controller.configureSpeech({enabled:false, volume:1, rate:1});
+    sentence.onended?.();
+    expect(sentence.pause).toHaveBeenCalled();
+    expect(FakeAudio.instances).toHaveLength(2);
   });
 
   it("ignores effects when sound is disabled", () => {

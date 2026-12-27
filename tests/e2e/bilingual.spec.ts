@@ -19,14 +19,25 @@ for (const language of ["fa", "en"]) {
     const scene = byId("game-scene");
     const score = async () => Number(await scene.getAttribute("data-score"));
     const seen = new Set<string>();
-    for (let i = 0; i < 18; i++) {
+    const first = language === "fa" ? 10 : 6;
+    const second = first + (language === "fa" ? 14 : 8);
+    for (let i = 0; i < second + 10; i++) {
       const target = byId("target-item");
       await expect(target).toBeAttached({ timeout: 10000 });
+      if (i === 0 || i === first || i === second) {
+        await expect(page.getByTestId("target-item").nth(1)).toBeAttached({ timeout: 8000 });
+      }
       const kind = await target.getAttribute("data-kind") ?? "";
-      expect(kind).toBe(i < 4 ? "letter" : i < 10 ? (i % 2 ? "letter" : "word") :
-        ["sentence","word","letter","word","word","word","word","sentence"][i-10]);
+      expect(kind).toBe(i < first ? "letter" : i < second ? (i % 2 ? "letter" : "word") :
+        ["sentence","word","letter","word","word","word","word","sentence","word","letter"][i-second]);
       const text = await target.innerText();
       expect(text).toMatch(language === "fa" ? /\p{Script=Arabic}/u : /[a-z]/i);
+      if (i === first - 1 || i === second - 1) {
+        await page.waitForTimeout(1900);
+        await expect(scene).toHaveAttribute("data-level", i === first - 1 ? "1" : "2");
+        await expect(target).toHaveText(text);
+        await expect(byId("level-notice")).toHaveCount(0);
+      }
       const before = await score();
       await page.keyboard.insertText("#");
       expect(await score()).toBe(before);

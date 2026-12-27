@@ -8,6 +8,8 @@ import type { LanguageCode } from "@/types/language";
 interface SettingsState extends GameSettings {
   language: LanguageCode;
   hydrated: boolean;
+  musicEnabled: boolean;
+  setMusicEnabled: (enabled: boolean) => void;
   setLanguage: (language: LanguageCode) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSpeechEnabled: (enabled: boolean) => void;
@@ -22,6 +24,8 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       language: "fa-AF",
       soundEnabled: true,
+      musicEnabled: true,
+      setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
       speechEnabled: true,
       speechRate: 1,
       speechVolume: 0.8,
@@ -44,7 +48,7 @@ export const useSettingsStore = create<SettingsState>()(
         const data = saved as Partial<SettingsState>;
         const next = { ...current };
         if (data.language === "en" || data.language === "fa-AF") next.language = data.language;
-        for (const key of ["soundEnabled", "speechEnabled", "animationsEnabled"] as const) {
+        for (const key of ["musicEnabled", "soundEnabled", "speechEnabled", "animationsEnabled"] as const) {
           if (typeof data[key] === "boolean") next[key] = data[key];
         }
         if (typeof data.speechVolume === "number" && data.speechVolume >= 0 && data.speechVolume <= 1)
@@ -53,8 +57,9 @@ export const useSettingsStore = create<SettingsState>()(
           next.speechRate = data.speechRate;
         return next;
       },
-      partialize: ({ language, soundEnabled, speechEnabled, speechRate, speechVolume, animationsEnabled }) => ({
+      partialize: ({ language, musicEnabled, soundEnabled, speechEnabled, speechRate, speechVolume, animationsEnabled }) => ({
         language,
+        musicEnabled,
         soundEnabled,
         speechEnabled,
         speechRate,

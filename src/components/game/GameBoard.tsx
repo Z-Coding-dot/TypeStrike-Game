@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AdSlot } from "@/components/layout/AdSlot";
 import { gameAudio } from "@/game/systems/AudioController";
@@ -34,7 +35,7 @@ import { useI18n } from "@/hooks/useI18n";
 
 const ACTIVE_STATUSES: GameStatus[] = ["playing", "paused", "level-complete"];
 const LEVEL_TRANSITION_DELAY_MS = 900;
-const LEVEL_NOTICE_DURATION_MS = 2_600;
+const LEVEL_NOTICE_DURATION_MS = 1_500;
 
 export function GameBoard() {
   const router = useRouter();
@@ -44,6 +45,7 @@ export function GameBoard() {
   const speech = useSpeech();
 
   const language = useSettingsStore((state) => state.language);
+  const musicEnabled = useSettingsStore(state => state.musicEnabled);
   const soundEnabled = useSettingsStore((state) => state.soundEnabled);
   const speechEnabled = useSettingsStore((state) => state.speechEnabled);
   const speechRate = useSettingsStore((state) => state.speechRate);
@@ -57,6 +59,7 @@ export function GameBoard() {
   const speechNotice = useGameStore((state) => state.speechNotice);
   const result = useGameStore((state) => state.result);
 
+  const [runAction, setRunAction] = useState<"quit" | "restart" | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -121,10 +124,10 @@ export function GameBoard() {
         markFeedback("success");
       },
       onShotImpact: () => {
-        soundRef.current("impact");
         setImpactCount((count) => count + 1);
       },
       onTargetDestroyed: (target) => {
+        soundRef.current("correct");
         if (settingsRef.current.speechEnabled) {
           void speechRef.current.speak(target.text, target.language);
         }
@@ -180,8 +183,8 @@ export function GameBoard() {
   const restartGame = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
+    gameAudio.beginRun(useSettingsStore.getState().musicEnabled);
     void (initRef.current ?? Promise.resolve()).then(() => {
-      gameAudio.stopAll();
       const store = useGameStore.getState();
       store.reset();
       store.setSession(mode, language);
@@ -206,6 +209,20 @@ export function GameBoard() {
   }, [settings, speech, playSound, status, restartGame, createCallbacks]);
 
   const sessionKey = `${mode}|${language}`;
+
+  useEffect(() => {
+    const playing = musicEnabled && (status === "playing" || status === "level-complete");
+    const sync = () => gameAudio.setMusic(playing && !document.hidden);
+    sync();
+    window.addEventListener("focus", sync);
+    window.addEventListener("pointerdown", sync);
+    window.addEventListener("keydown", sync);
+    return () => {
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("pointerdown", sync);
+      window.removeEventListener("keydown", sync);
+    };
+  }, [musicEnabled, status]);
 
   // Create the Phaser engine once per mode/language session and initialise it.
   useEffect(() => {
@@ -343,8 +360,8 @@ export function GameBoard() {
     const engine = engineRef.current;
     if (!engine || !initRef.current) return;
     try {
+      gameAudio.beginRun(useSettingsStore.getState().musicEnabled);
       await initRef.current;
-      gameAudio.stopAll();
       const store = useGameStore.getState();
       store.reset();
       store.setSession(mode, language);
@@ -356,6 +373,7 @@ export function GameBoard() {
       trackEvent("game_start", { mode, language });
       focusTypingInput();
     } catch (error) {
+      gameAudio.stopAll();
       setErrorMessage(error instanceof Error ? error.message : String(error));
       markFeedback("error");
     }
@@ -366,7 +384,13 @@ export function GameBoard() {
     const store = useGameStore.getState();
     if (!engine || store.status !== "playing") return;
     const attempt = engine.handleTyping(value);
-    if (attempt.incorrectDelta) markFeedback("error");
+    if (attempt.incorrectDelta) {
+      soundRef.current("mistake");
+      markFeedback("error");
+    } else if (attempt.correctDelta) {
+      soundRef.current("type");
+      if (attempt.spokenPrefix) gameAudio.readDariPrefix(attempt.spokenPrefix);
+    }
     if (attempt.resetInput) store.setInputValue("");
     return attempt;
   }, [markFeedback]);
@@ -378,9 +402,11 @@ export function GameBoard() {
     if (current === "playing") {
       setSettingsOpen(false);
       engine.pause();
+      gameAudio.setMusic(false);
       gameAudio.cancelSpeech();
       statusRef.current = "paused";
     } else if (current === "paused") {
+      gameAudio.setMusic(useSettingsStore.getState().musicEnabled);
       engine.resume();
       statusRef.current = "playing";
       focusTypingInput();
@@ -410,6 +436,7 @@ export function GameBoard() {
       data-testid="game-page"
     >
 
+      {status === "menu" && <Header />}
       <main className="ts-game-main flex-1">
         {status === "menu" && <GameMenu onStart={() => void startGame()} ready={ready} error={errorMessage} />}
         <div className="ts-page-container arena" inert={status === "menu"}>
@@ -424,6 +451,10 @@ export function GameBoard() {
                 onSettings={() => {
                   if (status === "playing") togglePause();
                   setSettingsOpen(true);
+                }}
+                onQuit={() => {
+                  togglePause();
+                  setRunAction("quit");
                 }}
                 onCancel={() => {
                   engineRef.current?.editPrefix(true);
@@ -489,7 +520,7 @@ export function GameBoard() {
       {status === "menu" && <Footer />}
       <AnimatePresence>
         {status === "paused" ? (
-          <PauseOverlay key="pause" settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} onResume={togglePause} onRestart={restartGame} onQuit={quitToHome} />
+          <PauseOverlay key="pause" action={runAction} setAction={setRunAction} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} onResume={togglePause} onRestart={restartGame} onQuit={quitToHome} />
         ) : null}
         {status === "game-over" && result ? (
           <GameOver key="game-over" result={result} onRestart={restartGame} />

@@ -73,7 +73,7 @@ describe.each(LOCALES)("%s language dataset", (locale) => {
     }
   });
 
-  it("has at least 35 unique sentences with spaces and punctuation", () => {
+  it("has at least 35 unique sentences with spaces and no punctuation or symbols", () => {
     expect(sentences.length).toBeGreaterThanOrEqual(35);
     expectValidEntries(sentences);
     const counts = countsByDifficulty(sentences);
@@ -82,7 +82,7 @@ describe.each(LOCALES)("%s language dataset", (locale) => {
     }
     for (const sentence of sentences) {
       expect(sentence.text).toContain(" ");
-      expect(sentence.text).toMatch(/[.!?،؟!]/);
+      expect(sentence.text).not.toMatch(/[\p{P}\p{S}]/u);
     }
   });
 });
@@ -105,11 +105,7 @@ describe("Persian dataset specifics", () => {
     }
   });
 
-  it("contains natural sentences with ZWNJ and Persian punctuation", () => {
+  it("contains natural sentences with ZWNJ", () => {
     expect(sentences.filter((entry) => entry.text.includes(ZWNJ)).length).toBeGreaterThanOrEqual(5);
-    expect(sentences.some((entry) => entry.text.includes("،"))).toBe(true);
-    expect(sentences.some((entry) => entry.text.includes("؟"))).toBe(true);
-    expect(sentences.some((entry) => entry.text.includes("!"))).toBe(true);
-    expect(sentences.some((entry) => entry.text.includes("."))).toBe(true);
   });
 });

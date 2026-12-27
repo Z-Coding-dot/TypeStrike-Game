@@ -20,7 +20,7 @@ test.describe("home page", () => {
 
   test("loads with a heading, footer and call to action", async ({ page }) => {
     await expect(page).toHaveTitle(/TypeStrike/);
-    await expect(page.getByTestId("site-header")).toHaveCount(0);
+    await expect(page.getByTestId("site-header")).toBeVisible();
     await expect(page.getByTestId("site-footer")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("hero-title")).toBeVisible();
@@ -56,7 +56,7 @@ test.describe("home page", () => {
   });
 
   test("links to the dedicated settings page", async ({ page }) => {
-    const link = page.getByTestId("site-footer").getByRole("link", { name: "Settings" });
+    const link = page.getByTestId("site-header").getByRole("link", { name: "Settings" });
     await expect(link).toBeVisible();
     await link.click();
     await expect(page.getByTestId("settings-page")).toBeVisible();

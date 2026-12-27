@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/layout/FlightLink";
+import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { useI18n } from "@/hooks/useI18n";
 
@@ -7,7 +8,8 @@ export default function NotFound() {
   const { t } = useI18n();
   return (
     <div className="shell">
-      <main className="ts-page-container journal">
+      <Header />
+      <main className="ts-page-container journal lost">
         <header>
           <p className="eyeline">404</p>
           <h1>{t("missing")}</h1>

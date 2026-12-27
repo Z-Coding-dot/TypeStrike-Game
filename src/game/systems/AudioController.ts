@@ -3,6 +3,9 @@ import { SpeechSystem, type SpeechStatus } from "@/game/systems/SpeechSystem";
 import type { LanguageCode } from "@/types/language";
 
 export type SoundName =
+  | "type"
+  | "mistake"
+  | "correct"
   | "shoot"
   | "impact"
   | "target-destroy"
@@ -13,6 +16,9 @@ export type SoundName =
   | "button-hover";
 
 const SOUND_URLS: Record<SoundName, string> = {
+  type: "/sounds/effects/type.wav",
+  mistake: "/sounds/effects/mistake.wav?v=2",
+  correct: "/sounds/effects/correct.wav",
   shoot: "/sounds/effects/shoot.wav",
   impact: "/sounds/effects/impact.wav",
   "target-destroy": "/sounds/effects/target-destroy.wav",
@@ -23,6 +29,13 @@ const SOUND_URLS: Record<SoundName, string> = {
   "button-hover": "/sounds/interface/button-hover.wav",
 };
 
+export const MUSIC_VOLUME = 0.54;
+const EFFECT_VOLUMES: Partial<Record<SoundName, number>> = {
+  type: 0.16, correct: 0.3, shoot: 0.24, mistake: 0.68,
+};
+const dariIndex = new Map(dariRecordings.map((key, i) => [key, i]));
+type DariCue = { text: string; priority: number };
+
 const MAX_ACTIVE_SOUNDS = 8;
 
 /**
@@ -30,20 +43,47 @@ const MAX_ACTIVE_SOUNDS = 8;
  *
  * Components may come and go (route changes, Strict Mode remounts, renderer
  * restarts) without leaving speech or effects running. Cancellation is
- * generation-guarded so a queued request from an old session cannot speak
+ * guarded by clip identity so a queued request from an old session cannot speak
  * after a new one starts.
  */
 export class GameAudioController {
+  private music: HTMLAudioElement | null = null;
   private soundEnabled = true;
   private speechEnabled = true;
   private rate = 1;
   private volume = 0.8;
 
   private recording: HTMLAudioElement | null = null;
+  private pendingCue: DariCue | null = null;
+  private activePriority = 0;
   private speech: SpeechSystem | null = null;
   private readonly activeSounds = new Set<HTMLAudioElement>();
-  private generation = 0;
   private disposed = false;
+
+  // Start in the button handler, before engine initialization yields to the browser.
+  beginRun(musicEnabled: boolean): void {
+    this.cancelSpeech();
+    this.stopSounds();
+    this.setMusic(musicEnabled);
+  }
+
+  setMusic(playing: boolean): void {
+    if (!playing) {
+      this.music?.pause();
+      return;
+    }
+    if (this.disposed || typeof Audio === "undefined") return;
+    if (!this.music) {
+      this.music = new Audio("/sounds/valley.wav");
+      this.music.loop = true;
+      this.music.volume = this.recording ? MUSIC_VOLUME * 0.28 : MUSIC_VOLUME;
+    }
+    if (this.music.paused) void this.music.play().catch((error: unknown) => {
+      // A blocked autoplay is retried on the next key or pointer gesture.
+      if (error instanceof DOMException && ["AbortError", "NotAllowedError"].includes(error.name)) return;
+      console.warn("TypeStrike: music playback failed", error);
+    });
+  }
 
   configureSound(enabled: boolean): void {
     this.soundEnabled = enabled;
@@ -55,12 +95,16 @@ export class GameAudioController {
     this.rate = options.rate;
     this.volume = options.volume;
 
+    if (this.recording) {
+      this.recording.volume = this.volume;
+      this.recording.playbackRate = this.rate;
+    }
     const system = this.speech;
+    if (!this.speechEnabled) this.cancelSpeech();
     if (!system) return;
     system.setRate(this.rate);
     system.setVolume(this.volume);
     system.setEnabled(this.speechEnabled);
-    if (!this.speechEnabled) this.cancelSpeech();
   }
 
   /** Lazily creates the only SpeechSystem instance used by the app. */
@@ -97,31 +141,66 @@ export class GameAudioController {
     return unsubscribe;
   }
 
+  readDariPrefix(prefix: string): void {
+    // At a space, read the entire preceding word, including any half-spaces.
+    const word = prefix.match(/([\p{Letter}\u200c]+)[،.!؟]? $/u)?.[1];
+    const letter = prefix.match(/\p{Letter}$/u)?.[0];
+    const text = word ?? letter?.replace("أ", "ا");
+    if (text) this.playDari({ text, priority: word ? 1 : 0 });
+  }
+
   speak(text: string, language: LanguageCode): void {
     if (this.disposed || !this.speechEnabled) return;
-    const generation = this.generation;
-    const system = this.ensureSpeech();
-    if (!system || generation !== this.generation) return;
-    const index = language === "fa-AF" ? dariRecordings.indexOf(text) : -1;
-    this.recording?.pause();
-    this.recording = null;
-    if (index >= 0 && typeof Audio !== "undefined") {
-      system.cancel();
-      const clip = new Audio("/sounds/dari/" + index + ".wav");
-      this.recording = clip;
-      clip.volume = this.volume;
-      clip.playbackRate = this.rate;
-      void clip.play().catch(() => {
-        if (this.recording === clip && generation === this.generation) system.speak(text, language);
-      });
+    if (language === "fa-AF") {
+      this.playDari({ text, priority: 2 });
       return;
     }
-    system.speak(text, language);
+    if (this.recording) this.cancelSpeech();
+    this.ensureSpeech()?.speak(text, language);
+  }
+
+  private playDari(cue: DariCue): void {
+    if (this.disposed || !this.speechEnabled || typeof window === "undefined") return;
+
+    // Keep only the latest relevant cue. Never let rapid keys repeatedly
+    // restart speech before the player can hear a syllable.
+    if (this.recording && (this.activePriority > 0 || cue.priority === 0)) {
+      if (!this.pendingCue || cue.priority >= this.pendingCue.priority) this.pendingCue = cue;
+      return;
+    }
+    this.pendingCue = null;
+    this.recording?.pause();
+    this.recording = null;
+    const index = dariIndex.get(cue.text);
+    if (index === undefined || typeof Audio === "undefined") {
+      this.ensureSpeech()?.speak(cue.text, "fa-AF");
+      return;
+    }
+
+    const clip = new Audio("/sounds/dari/" + index + ".wav");
+    this.recording = clip;
+    this.activePriority = cue.priority;
+    clip.volume = this.volume;
+    clip.playbackRate = this.rate;
+    if (this.music) this.music.volume = MUSIC_VOLUME * 0.28;
+    const finish = (failed: boolean) => {
+      if (this.recording !== clip) return;
+      this.recording = null;
+      if (this.music) this.music.volume = MUSIC_VOLUME;
+      const next = this.pendingCue;
+      this.pendingCue = null;
+      if (next) this.playDari(next);
+      else if (failed) this.ensureSpeech()?.speak(cue.text, "fa-AF");
+    };
+    clip.onended = () => finish(false);
+    clip.onerror = () => finish(true);
+    void clip.play().catch(() => finish(true));
   }
 
   /** Invalidates pending speech and stops any utterance in all queues. */
   cancelSpeech(): void {
-    this.generation += 1;
+    this.pendingCue = null;
+    if (this.music) this.music.volume = MUSIC_VOLUME;
     this.recording?.pause();
     this.recording = null;
     this.speech?.cancel();
@@ -138,7 +217,7 @@ export class GameAudioController {
     if (this.disposed || !this.soundEnabled || typeof window === "undefined") return;
     try {
       const audio = new Audio(SOUND_URLS[name]);
-      audio.volume = name.startsWith("button") ? 0.35 : 0.5;
+      audio.volume = EFFECT_VOLUMES[name] ?? 0.45;
       this.activeSounds.add(audio);
       if (this.activeSounds.size > MAX_ACTIVE_SOUNDS) {
         const oldest = this.activeSounds.values().next().value;
@@ -186,6 +265,7 @@ export class GameAudioController {
 
   /** Stops speech and every effect; safe to call on any route transition. */
   stopAll(): void {
+    this.setMusic(false);
     this.cancelSpeech();
     this.stopSounds();
   }

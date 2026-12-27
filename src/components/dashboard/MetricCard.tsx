@@ -1,6 +1,5 @@
 "use client";
 
-import { BarChart3 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useI18n } from "@/hooks/useI18n";
 import { UI_TEXT } from "@/lib/i18n";
@@ -16,12 +15,11 @@ export function MetricCard({ metric }: { metric: AdminMetric }) {
     <Card className="p-4" data-testid={`metric-card-${metric.id}`}>
       <dl>
         <dt className="ts-overline flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
-          <BarChart3 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           {label}
         </dt>
         <dd dir="ltr" className="ts-numeric mt-2 text-2xl font-semibold text-fg">{displayValue}</dd>
       </dl>
-      {metric.hint ? <p className="mt-1 text-[0.7rem] text-fg-muted">{metric.hint}</p> : null}
+      {metric.hint ? <p className="mt-1 text-xs text-fg-muted">{metric.hint}</p> : null}
     </Card>
   );
 }

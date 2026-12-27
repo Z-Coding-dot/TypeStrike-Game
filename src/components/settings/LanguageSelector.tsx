@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { RunDialog } from "@/components/game/RunDialog";
 import { useGameStore } from "@/stores/gameStore";
 import { Languages } from "lucide-react";
 import { useI18n } from "@/hooks/useI18n";
@@ -14,6 +16,7 @@ export interface LanguageSelectorProps {
 const LANGUAGE_ORDER: LanguageCode[] = ["en", "fa-AF"];
 
 export function LanguageSelector({ compact = false, className = "" }: LanguageSelectorProps) {
+  const [pending, setPending] = useState<LanguageCode | null>(null);
   const { language, setLanguage } = useLanguage();
   const { t } = useI18n();
 
@@ -40,7 +43,7 @@ export function LanguageSelector({ compact = false, className = "" }: LanguageSe
             onClick={() => {
               const status = useGameStore.getState().status;
               if (selected) return;
-              if (["playing", "paused", "level-complete"].includes(status) && !window.confirm(t("leaveRun"))) return;
+              if (["playing", "paused", "level-complete"].includes(status)) return setPending(code);
               setLanguage(code);
             }}
             className={[
@@ -61,6 +64,11 @@ export function LanguageSelector({ compact = false, className = "" }: LanguageSe
           </button>
         );
       })}
+      {pending && <RunDialog action="language" onCancel={() => setPending(null)}
+        onConfirm={() => {
+          setPending(null);
+          setLanguage(pending);
+        }} />}
     </div>
   );
 }

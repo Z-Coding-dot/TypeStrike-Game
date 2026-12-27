@@ -23,7 +23,7 @@ export function AdminDashboard({ snapshot }: { snapshot: AdminAnalyticsSnapshot 
           {snapshot.metrics.length > 0 ? (
             <section
               aria-label={t("adminTitle")}
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              className="metric-list"
               data-testid="metric-grid"
             >
               {snapshot.metrics.map((metric) => (

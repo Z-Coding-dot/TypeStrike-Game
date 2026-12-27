@@ -1,19 +1,31 @@
 # TypeStrike visual system
 
-## Identity
+TypeStrike helps English and Dari readers practise typing by defending a ship. The interface takes its cues from a flight console. Keep the controls steady and the numbers easy to scan while targets move.
 
-The slanted twin strokes form a T in motion. Use the same silhouette on the favicon and in the TypeStrike wordmark. Follow it with one line of navigation, a segmented language control and a quiet footer. Keep public content visible from the server render. Animation may enhance an illustration but must never gate text, navigation or setup.
+## Identity and composition
 
-## Color and materials
+The twin strokes form a T in motion. The home screen pairs this mark with the language description above a single headline. Leave room for the horizon and ship below the actions. The game menu uses an orbital illustration alongside a three-step flight plan. Give the player one Start action.
 
-Use #090e16 for the night sky, #121b27 for controls, #293441 for boundaries and #f1f5f9 for text. The orange of the planet (#ff9262) identifies the main action, selection and score. Cool mint (#82e6db) marks the aiming point. Show state through shape and labels as well. Keep translucent surfaces on stationary overlays. Use a dark fallback fill, a one-pixel edge and shadow. Keep moving text clear of blur and refraction.
+Center the main links in the header between the wordmark and language selector. Keep the dashboard link in the footer. During a run, keep the controls beside the score. The playfield is at most 900px wide. The canvas uses physical coordinates in both directions.
 
-## Hierarchy
+## Color and type
 
-Use Inter for English and Vazirmatn for Dari. Preserve natural joining and direction. Use tight tracking only on Latin display text. Give score and duration tabular numerals and isolate mixed runs. Use Lucide line icons with translated accessible names. Use 4, 8, 12, 16, 24, 32 and 48px spacing. Keep controls at least 44px high and round edges by 10–18px.
+Use #090d25 for the night sky, #131937 for raised surfaces, #2b3354 for dividers and #f1f5f9 for primary text. Peach #ffac86 identifies the main action and score. Mint #97f2dc echoes the ship trails in the mountain scene and marks active links and game readings. Keep artwork and game effects separate from control styling. Use labels and shapes alongside color.
 
-The main content occupies at most 1160px. The launch screen pairs the primary action with an original orbital illustration. The preview combines letters and words. The game automatically introduces longer targets. The setup screen uses the same illustration and exposes one Start action. Guides and preferences pair a title column with reading or input controls. Use a single row for desktop HUD metrics. Keep the game canvas in physical coordinates even in RTL. The live ship repeats the illustration's swept wings and orange wingtips.
+Use Inter for English and Vazirmatn for Dari. Keep Arabic letters joined and limit tighter tracking to English headlines. Isolate keyboard names and numbers in mixed text. Use tabular figures for scores and times. Render keyboard hints as keycaps and use Lucide for action icons.
 
-## Responsive and accessible behavior
+## Layout and access
 
-Use stacked layouts below 740px and wrap header controls before they collide. Keep navigation visible during setup. Hide secondary navigation in narrow active games. Give keyboard focus a mint outline. Respect reduced motion for the thruster and projectile preview. Never use fabricated scores, hidden-on-load panels, empty ad slots, redundant promotional grids or a second ship over the canvas.
+Use a 4px spacing scale, 8px control corners and 12px panel corners. Give controls a 44px touch target. Separate individual settings and dashboard readings with rules. Keep the main content within 1160px. Stack guide and setup columns on narrow screens. Mirror reading order for Dari while keeping the logo and media symbols unchanged.
+
+Keep headings, primary actions and navigation visible before hydration. Respect reduced motion. Keep the artwork still. Use short entrance transitions, a loading indicator during initialization and a small shake on incorrect input. Honor the animation toggle and system motion preference.
+
+## Design reference
+
+This project used [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The color, typography and layout choices above are specific to TypeStrike.
+
+## Page structure
+
+Home pairs the full-height scene with an unscored practice area and personal records when available. About uses a vertical lesson path, keyboard reference and launch banner. Settings pairs section links with grouped controls and sound previews. The footer provides quick access to practice, instructions, dashboard and the top of the page.
+
+During route or game initialization, the ship aims at three localized letter keys. Keep this tied to real loading time. With reduced motion or animations disabled, show the same artwork at rest.
