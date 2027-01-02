@@ -8,6 +8,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AdSlot } from "@/components/layout/AdSlot";
 import { gameAudio } from "@/game/systems/AudioController";
+import {startRun,endRun,cleared,wave} from "@/lib/telemetry";
 import { trackEvent } from "@/lib/analytics";
 import { consumeGameAutostart } from "@/lib/clientSession";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -127,12 +128,14 @@ export function GameBoard() {
         setImpactCount((count) => count + 1);
       },
       onTargetDestroyed: (target) => {
+        cleared(target.kind);
         soundRef.current("correct");
         if (settingsRef.current.speechEnabled) {
           void speechRef.current.speak(target.text, target.language);
         }
       },
       onLevelComplete: (level) => {
+        wave();
         const store = useGameStore.getState();
         store.setLevelCompleted(level);
         store.setStatus("level-complete");
@@ -147,6 +150,7 @@ export function GameBoard() {
         });
       },
       onGameOver: (finalResult) => {
+        endRun(finalResult);
         const store = useGameStore.getState();
         useStatsStore.getState().recordResult(finalResult);
         store.setResult(finalResult);
@@ -186,6 +190,7 @@ export function GameBoard() {
     gameAudio.beginRun(useSettingsStore.getState().musicEnabled);
     void (initRef.current ?? Promise.resolve()).then(() => {
       const store = useGameStore.getState();
+      endRun();
       store.reset();
       store.setSession(mode, language);
       setErrorMessage(null);
@@ -193,6 +198,7 @@ export function GameBoard() {
       setShotCount(0);
       setImpactCount(0);
       engine.restart();
+      startRun(language,true);
       trackEvent("game_start", { mode, language, reason: "restart" });
       focusTypingInput();
     });
@@ -256,6 +262,7 @@ export function GameBoard() {
         setErrorMessage(null);
         setLevelNotice(null);
         engine.start();
+        startRun(language,true);
         trackEvent("game_start", { mode, language, reason: "settings_restart" });
         focusTypingInput();
       })
@@ -282,6 +289,7 @@ export function GameBoard() {
         setErrorMessage(null);
         setLevelNotice(null);
         engine.start();
+        startRun(language,true);
         trackEvent("game_start", { mode, language, reason: "session_settings_changed" });
       });
     }
@@ -291,6 +299,7 @@ export function GameBoard() {
       if (initRef.current === initPromise) initRef.current = null;
       if (engineRef.current === engine) engineRef.current = null;
       try {
+        endRun();
         engine.destroy();
       } catch (error) {
         console.error("TypeStrike: game engine cleanup failed", error);
@@ -363,6 +372,7 @@ export function GameBoard() {
       gameAudio.beginRun(useSettingsStore.getState().musicEnabled);
       await initRef.current;
       const store = useGameStore.getState();
+      endRun();
       store.reset();
       store.setSession(mode, language);
       setErrorMessage(null);
@@ -370,6 +380,7 @@ export function GameBoard() {
       setShotCount(0);
       setImpactCount(0);
       engine.start();
+      startRun(language);
       trackEvent("game_start", { mode, language });
       focusTypingInput();
     } catch (error) {
@@ -423,6 +434,7 @@ export function GameBoard() {
   }, [status, togglePause]);
 
   const quitToHome = useCallback(() => {
+    endRun();
     gameAudio.stopAll();
     useGameStore.getState().reset();
     router.push("/");

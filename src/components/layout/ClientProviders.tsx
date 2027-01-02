@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { observe, stopMeasurement } from "@/lib/telemetry";
+import { useMeasurementPreference } from "@/lib/measurementPreference";
 import { setAnalyticsProvider, trackEvent } from "@/lib/analytics";
 import { createPlausibleProvider } from "@/lib/providers/plausible";
 import { useLocalStats } from "@/hooks/useLocalStats";
@@ -13,6 +15,7 @@ export function ClientProviders({ children }: { children: ReactNode }) {
   const { direction } = useLanguage();
   const animationsEnabled = useSettingsStore((state) => state.animationsEnabled);
   const pathname = usePathname();
+  const measurement = useMeasurementPreference();
 
   useEffect(() => {
     document.documentElement.dataset.animations = animationsEnabled ? "on" : "off";
@@ -27,8 +30,13 @@ export function ClientProviders({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!["/","/about","/game","/settings"].includes(pathname)) return;
     trackEvent("page_view", { path: pathname, direction });
   }, [pathname, direction]);
 
+  useEffect(() => {
+    if (measurement === "on") return observe(pathname);
+    if (measurement !== "disabled") stopMeasurement();
+  }, [pathname, measurement]);
   return <>{children}</>;
 }

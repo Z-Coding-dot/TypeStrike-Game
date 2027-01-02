@@ -6,9 +6,6 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     "node_modules/**",
-    "playwright-report/**",
-    "test-results/**",
-    "coverage/**",
     "next-env.d.ts",
   ]),
   ...nextVitals,

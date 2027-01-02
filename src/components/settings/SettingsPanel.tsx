@@ -11,6 +11,8 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useStatsStore } from "@/stores/statsStore";
 import { SoundCheck } from "./SoundCheck";
 import { LanguageSelector } from "./LanguageSelector";
+import { ShieldCheck } from "lucide-react";
+import { setMeasurementPreference, useMeasurementPreference } from "@/lib/measurementPreference";
 
 export interface SettingsPanelProps {
   compact?: boolean;
@@ -123,7 +125,9 @@ export function SettingsPanel({
   onRestart: onRestartRequested,
   showHeader = true,
 }: SettingsPanelProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const fa = language === "fa-AF";
+  const measurement = useMeasurementPreference();
   const speechNotice = useGameStore((state) => state.speechNotice);
   const musicEnabled = useSettingsStore(state => state.musicEnabled);
   const setMusicEnabled = useSettingsStore(state => state.setMusicEnabled);
@@ -251,6 +255,31 @@ export function SettingsPanel({
             onChange={setSpeechVolume}
           />
         </section>
+        {!compact && measurement !== "disabled" && (
+          <section className="setting-block">
+            <h3>{fa ? "حریم خصوصی" : "Privacy"}</h3>
+            {measurement === "blocked" ? (
+              <p>{fa ? "مرورگر شما جمع‌آوری آمار را غیرفعال کرده است." : "Your browser has disabled TypeStrike analytics."}</p>
+            ) : (
+              <>
+                <ToggleRow
+                  label={fa ? "اشتراک آمار ناشناس با تایپ‌استرایک" : "Share anonymous statistics with TypeStrike"}
+                  onText={t("on")}
+                  offText={t("off")}
+                  checked={measurement === "on"}
+                  icon={<ShieldCheck size={18} />}
+                  testId="settings-measurement"
+                  onChange={setMeasurementPreference}
+                />
+                <p className="text-sm text-[var(--text-subtle)]">
+                  {fa
+                    ? "برای بهبود بازی، آمار بازدید، عملکرد بازی و کشور تقریبی را ثبت می‌کنیم. کشور ممکن است از منطقهٔ زمانی مرورگر تخمین شود. شناسهٔ تصادفی مرورگر پس از ۹۰ روز منقضی می‌شود. متن تایپ‌شده فرستاده نمی‌شود. با خاموش کردن این گزینه، شناسه حذف می‌شود."
+                    : "Share visits, game performance and approximate country, which may be estimated from your browser’s time zone. Typed text stays on your device. Your random browser ID expires after 90 days or when you turn this off."}
+                </p>
+              </>
+            )}
+          </section>
+        )}
         <div id="session" className="flex flex-wrap gap-2 border-t border-[var(--border-default)] pt-3">
           <Button variant="secondary" icon={<RotateCcw size={18} />} onClick={restartGame}>
             {t("restart")}

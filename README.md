@@ -65,13 +65,8 @@ or login.
   fallback when storage is unavailable, plus a statistics reset action.
 
 ### Analytics and owner dashboard
-- Provider-agnostic analytics events for page views, game starts/completions,
-  language selections, levels reached, game duration, and ad
-  impressions. Events never contain raw keystrokes or typed text.
-- Optional Plausible connector. `/admin` is protected by server-side HTTP Basic
-  auth via `src/proxy.ts` (Next.js 16 Proxy); access is denied when credentials
-  are missing. The dashboard shows real provider data or an explicit empty
-  state — never fabricated metrics.
+
+See [Owner analytics](docs/ANALYTICS.md) for SQLite storage, login, privacy, deployment and metric definitions. The footer icon opens the private dashboard.
 
 ---
 
@@ -86,8 +81,7 @@ or login.
 | Animation | Framer Motion 14 |
 | Icons | Lucide React |
 | Speech | Browser Web Speech API |
-| Storage | Browser LocalStorage |
-| Tests | Vitest 5, Playwright 1.65 |
+| Storage | Browser LocalStorage for player preferences and scores, SQLite for private analytics |
 | Lint | ESLint 9 with Next.js flat config |
 
 Design was produced with the **UI UX Pro Max** skill. See
@@ -100,13 +94,16 @@ Design was produced with the **UI UX Pro Max** skill. See
 
 ## 3. Setup
 
-Requirements: Node.js 20+ (22+ recommended) and npm 10+.
+Requirements: Node.js 24+ and npm 10+.
 
 ```bash
-npm install
-cp .env.example .env.local   # optional; needed only for /admin and analytics
-npm run dev                  # http://localhost:3000
+npm ci
+npm run dev
 ```
+
+Open [localhost:3000](http://localhost:3000). Press Ctrl+C to stop the server. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
+
+The public game runs without an environment file. For the dashboard, copy `.env.example` to `.env.local` if it does not already exist, set owner credentials, and restart the server. See [Owner analytics](docs/ANALYTICS.md) before enabling collection.
 
 Fonts and sounds are bundled under `public/`, so no assets are downloaded at
 runtime. The script `node scripts/generate-sounds.mjs` regenerates the original effects only. The new cues and soundtrack are edited Sound recordings.
@@ -118,8 +115,8 @@ runtime. The script `node scripts/generate-sounds.mjs` regenerates the original 
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Server-side credentials for `/admin`. If either is unset, access is denied. |
 | `NEXT_PUBLIC_ANALYTICS_PROVIDER` | Set to `plausible` to enable event forwarding. |
 | `NEXT_PUBLIC_ANALYTICS_SITE_ID` | Plausible site domain. |
-| `ANALYTICS_API_TOKEN` | Optional server-only token for dashboard stats. |
-| `ANALYTICS_BASE_URL` | Optional Plausible API base URL (defaults to `https://plausible.io`). |
+| `NEXT_PUBLIC_ANALYTICS_ENABLED` | Enable first-party reporting at build time. |
+| `ANALYTICS_DB`, `ANALYTICS_DAYS` | Persistent SQLite path and retention. |
 
 Use long random credentials and serve `/admin` over HTTPS in production.
 
@@ -133,39 +130,12 @@ npm run build        # production build
 npm run start        # serve the production build
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint
-npm test             # Vitest unit tests
-npm run test:watch   # Vitest in watch mode
-npm run test:e2e     # Playwright desktop + mobile browser tests
-npm run verify       # typecheck, lint, unit tests, and build
+npm run verify       # typecheck, lint, and build
 ```
 
-Playwright uses installed Google Chrome by default (`channel: "chrome"`). If
-Chrome is not available, run `npx playwright install chromium` and set
-`PLAYWRIGHT_CHANNEL=chromium`. `PLAYWRIGHT_BASE_URL` can point the suite at an
-already running server.
-
 ---
 
-## 5. Testing results
-
-Verified on Node 22 / Windows with Next.js 16.4.6:
-
-| Check | Result |
-| --- | --- |
-| `npm run typecheck` | passed |
-| `npm run lint` | passed |
-| `npm test` | 13 files, 71 tests passed |
-| `npm run test:e2e` | 38 tests passed (19 × desktop + mobile) |
-| `npm run build` | passed; 4 static routes, dynamic `/admin` |
-
-Browser tests cover: home page, language/RTL switching, all three target types,
-correct and incorrect typing, target destruction and scoring, life loss and
-game over, level completion, restart, HUD speech toggle, Persian input, mobile
-input, responsive layouts, admin protection, and uncaught console errors.
-
----
-
-## 6. Final folder structure
+## 5. Folder structure
 
 ```text
 public/
@@ -191,39 +161,29 @@ src/
                                     constants, safe storage
   styles/design-tokens.css
   types/                            game, language, content, analytics
-  proxy.ts                          Next 16 server-side /admin protection
-tests/
-  unit/{foundation,game,language,speech}/
-  e2e/{home,game,rtl,responsive,admin}.spec.ts
+  app/api/                          event ingestion and owner reports
 design-system/typestrike/            generated design system + adaptation
 ```
 
 ---
 
-## 7. Deployment
+## 6. Deployment
 
-Build with `npm run build` and serve with `npm run start`, or deploy the Next.js
-app to a platform such as Vercel. Set the environment variables above in the
-hosting environment. No database or backend service is required for gameplay;
-the only server-side requirement is the Proxy auth check for `/admin`.
+Build with `npm run build` and serve with `npm run start`. Owner analytics requires a persistent writable SQLite volume on a single Node 24+ server.
 
 ---
 
-## 8. Known limitations
+## 7. Known limitations
 
 - Speech quality depends on the operating system and browser voices. Persian
   pronunciation may be unavailable on some devices; the game stays playable and
   shows an explanatory notice rather than using an English voice.
-- Browser automation cannot switch the OS keyboard layout. E2E tests insert
-  Unicode Persian text (including ZWNJ) and verify it is preserved; testing with
-  physical Persian keyboards on Windows, Android, and iOS is still recommended.
 - Advertisement slots are placeholders only; no live ad network is connected.
 - Statistics are per browser via LocalStorage. There are no player accounts or
   cross-device sync, by design.
-- The `/admin` dashboard displays metrics only when an analytics provider is
-  configured and reachable; otherwise it shows an empty state.
+- Country reporting prioritizes a trusted hosting header and labels browser time zone estimates separately.
 
-## 9. Recommended next steps
+## 8. Recommended next steps
 
 - Review synthetic pronunciation with Dari-speaking players as vocabulary grows.
 - Add a real advertising adapter behind the existing `AdSlot` boundary.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/layout/FlightLink";
-import { ArrowUp, ShieldCheck } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { Mark } from "./Mark";
 import { useI18n } from "@/hooks/useI18n";
 
@@ -18,7 +18,6 @@ export function Footer() {
         <div className="footer-links">
           <Link href="/#practice">{fa ? "تمرین" : "Practice"}</Link>
           <Link href="/about">{t("howToPlay")}</Link>
-          <Link href="/admin" prefetch={false}><ShieldCheck size={16}/>{t("dashboard")}</Link>
         </div>
         <a className="to-top" href="#top" aria-label={fa ? "بالای صفحه" : "Back to top"}><ArrowUp size={20}/></a>
       </div>
