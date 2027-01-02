@@ -29,3 +29,7 @@ This project used [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovs
 Home pairs the full-height scene with an unscored practice area and personal records when available. About uses a vertical lesson path, keyboard reference and launch banner. Settings pairs section links with grouped controls and sound previews. The footer provides quick access to practice, instructions, dashboard and the top of the page.
 
 During route or game initialization, the ship aims at three localized letter keys. Keep this tied to real loading time. With reduced motion or animations disabled, show the same artwork at rest.
+
+## Owner analytics
+
+Use #090d21 for the workspace, #121832 for tables and #2b3354 for separators. Reserve mint for visitor readings and peach for session areas. Keep blur on the drawer backdrop and use translucent control fills with a one-pixel inner highlight. Use tabular figures, shared time axes and labeled changes. Keep wide tables scrollable inside their panels.

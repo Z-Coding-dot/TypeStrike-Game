@@ -1,0 +1,311 @@
+.insight {
+  --edge: #2b3354;
+  --mint: #97f2dc;
+  color-scheme: dark;
+  background: #090d21;
+  color: #f1f5f9;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  font:
+    14px/1.5 Inter,
+    Vazirmatn,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.insight.compact {
+  grid-template-columns: 74px minmax(0, 1fr);
+}
+.insight aside,
+.insight dialog {
+  background: #10152c;
+  border-right: 1px solid var(--edge);
+  padding: 20px 14px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+}
+.insight dialog {
+  position: fixed;
+  margin: 0;
+  width: 260px;
+  max-height: none;
+  color: inherit;
+}
+.insight dialog::backdrop {
+  background: #030617aa;
+  backdrop-filter: blur(4px);
+}
+.insight strong {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+.insight :is(aside, dialog) > strong {
+  padding: 8px;
+  color: var(--mint);
+}
+.insight nav {
+  margin: 24px 0;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 20px;
+}
+.insight :is(button, a, input, select) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #c3cce3;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.insight :is(aside, dialog) :is(button, a) {
+  width: 100%;
+}
+.insight :is(select, input, .download, .filters button) {
+  background: #181f3ac9;
+  border-color: #38415e;
+  box-shadow: inset 0 1px #ffffff09;
+  max-width: 100%;
+  font-size: 13px;
+}
+.insight option {
+  background: #10152c;
+}
+.insight :is(button, a, select):hover,
+.insight [aria-current] {
+  background: #97f2dc12;
+  color: var(--mint);
+}
+.insight :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+.insight main {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1160px;
+  padding: 32px;
+  min-width: 0;
+}
+.insight header,
+.insight .filters,
+.insight .ends,
+.insight h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.insight header {
+  margin-bottom: 20px;
+}
+.insight h1 {
+  font-weight: 650;
+  font-size: clamp(20px, 3vw, 28px);
+  letter-spacing: -0.04em;
+}
+.insight .download {
+  margin-left: auto;
+  color: var(--mint);
+}
+.insight p,
+.insight .ends,
+.insight small,
+.insight th,
+.insight .metrics span {
+  font-size: 12px;
+  color: #aeb9d4;
+  font-weight: 450;
+}
+.insight p {
+  margin: 16px 0;
+}
+.insight article,
+.insight .metrics,
+.insight.login form {
+  background: #121832;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.insight .metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  gap: 1px;
+  background: var(--edge);
+  padding: 0;
+  margin: 16px 0;
+}
+.insight .metrics div {
+  background: #121832;
+  padding: 16px;
+}
+.insight .metrics strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.insight .trend {
+  width: 44%;
+  max-width: 72px;
+  color: var(--mint);
+}
+.insight small {
+  color: var(--mint);
+}
+.insight .plots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.insight .wide {
+  grid-column: 1/-1;
+}
+.insight .ends,
+.insight h2 {
+  justify-content: space-between;
+}
+.insight h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.insight .plots > h2 {
+  margin: 12px 0 0;
+}
+.insight .scroll {
+  overflow: auto;
+  max-height: 380px;
+}
+.insight table {
+  width: 100%;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.insight :is(td, th) {
+  text-align: right;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--edge);
+  position: relative;
+}
+.insight :is(td, th):first-child {
+  text-align: left;
+}
+.insight td i {
+  position: absolute;
+  left: 0;
+  inset-block: 5px;
+  background: #97f2dc20;
+  border-left: 2px solid var(--mint);
+}
+.insight td span {
+  position: relative;
+}
+.insight path[role]:hover {
+  cursor: pointer;
+  opacity: 1;
+}
+.insight summary {
+  padding: 12px;
+  cursor: pointer;
+}
+.insight .mobile {
+  display: none;
+}
+.insight.login {
+  display: grid;
+  place-items: center;
+  grid-template-columns: 1fr;
+  padding: 16px;
+}
+.insight.login form {
+  width: min(380px, 100%);
+  padding: 28px;
+}
+.insight.login label {
+  display: block;
+  margin: 16px 0;
+}
+.insight.login input {
+  margin-top: 6px;
+  width: 100%;
+}
+.insight.login button {
+  width: 100%;
+  justify-content: center;
+  background: var(--mint);
+  color: #090d21;
+  font-weight: 600;
+}
+.insight.login a {
+  justify-content: center;
+  margin-top: 8px;
+}
+.insight .loading {
+  min-height: 180px;
+  background: repeating-linear-gradient(#141b36 0 36px, #121832 36px 56px);
+}
+@media (max-width: 1050px) {
+  .insight .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .insight,
+  .insight.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insight aside {
+    display: none;
+  }
+  .insight .mobile {
+    display: flex;
+    padding: 6px;
+  }
+  .insight main {
+    padding: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .insight .plots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insight .metrics,
+  .insight .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insight article,
+  .insight .metrics div {
+    padding: 12px;
+  }
+  .insight .filters > * {
+    width: 100%;
+    min-width: 0;
+    padding: 6px;
+  }
+  .insight .download {
+    padding: 6px;
+  }
+  .insight .metrics span {
+    display: block;
+    min-height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insight * {
+    transition: none;
+  }
+}
